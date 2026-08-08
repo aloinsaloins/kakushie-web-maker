@@ -91,6 +91,7 @@ describe('CanvasEditor', () => {
       revealing: false,
       hasBaseImage: false,
       hasOverlayImage: false,
+      hasForegroundImage: false,
     })
 
     const snapshot = editor.getSnapshot()
@@ -193,6 +194,30 @@ describe('CanvasEditor', () => {
     expect(toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/png')
     expect(blob).toBeInstanceOf(Blob)
     expect(blob.type).toBe('image/png')
+  })
+
+  it('draws the AI cutout in front of the reveal layer', async () => {
+    const { canvas, context } = makeCanvas()
+    vi.stubGlobal('createImageBitmap', vi.fn(async (blob: Blob) => ({
+      width: 640,
+      height: 480,
+      label: blob instanceof File ? blob.name : 'foreground.png',
+    })))
+    const editor = new CanvasEditor(canvas)
+
+    await editor.loadBaseFile(new File(['base'], 'base.png', { type: 'image/png' }))
+    await editor.loadOverlayFile(new File(['wing'], 'wing.png', { type: 'image/png' }))
+    await editor.loadForegroundBlob(new Blob(['cutout'], { type: 'image/png' }))
+    editor.setRevealing(true)
+    context.drawImage.mockClear()
+    editor.render()
+
+    expect(editor.getSnapshot().hasForegroundImage).toBe(true)
+    expect(context.drawImage.mock.calls.map(([image]) => (image as { label: string }).label)).toEqual([
+      'base.png',
+      'wing.png',
+      'foreground.png',
+    ])
   })
 
   it('rejects PNG export when the browser returns no Blob', async () => {

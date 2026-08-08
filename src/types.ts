@@ -15,6 +15,7 @@ export interface EditorSnapshot {
   revealing: boolean
   hasBaseImage: boolean
   hasOverlayImage: boolean
+  hasForegroundImage: boolean
 }
 
 export const DEFAULT_TRANSFORM: LayerTransform = {

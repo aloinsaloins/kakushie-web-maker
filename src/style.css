@@ -128,6 +128,19 @@ button { color: inherit; }
 .sample-button { width: 100%; margin-top: 11px; padding: 10px; color: var(--moss-deep); background: transparent; border: 0; border-radius: 9px; font-size: 12px; font-weight: 600; cursor: pointer; }
 .sample-button:hover { background: #e9ece7; }
 .sample-button span { margin-right: 6px; color: var(--apricot); }
+.ai-cutout { margin-top: 12px; padding: 13px; background: linear-gradient(145deg, rgb(231 239 235 / 90%), rgb(250 238 226 / 75%)); border: 1px solid rgb(83 107 95 / 16%); border-radius: 12px; }
+.ai-cutout-heading { display: flex; align-items: center; gap: 9px; }
+.ai-cutout-heading > div { display: grid; gap: 2px; }
+.ai-cutout-heading strong { color: var(--ink); font-size: 11px; }
+.ai-cutout-heading small, .ai-cutout > p { color: var(--muted); font-size: 9px; line-height: 1.55; }
+.ai-chip { padding: 4px 6px; color: #fff; background: var(--moss); border-radius: 5px; font-size: 8px; font-weight: 700; letter-spacing: .08em; }
+.ai-cutout-button { width: 100%; margin-top: 10px; padding: 9px 10px; color: #fff; background: var(--moss-deep); border: 0; border-radius: 8px; font-size: 10px; font-weight: 600; cursor: pointer; }
+.ai-cutout-button:hover:not(:disabled) { background: #294b3d; }
+.ai-cutout-button:disabled { cursor: not-allowed; opacity: .45; }
+.ai-cutout > p { margin: 9px 0 0; }
+.ai-progress { margin-top: 10px; }
+.ai-progress > div { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 5px; color: var(--muted); font-size: 8px; }
+.ai-progress progress { display: block; width: 100%; height: 6px; accent-color: var(--moss); }
 .panel-divider { height: 1px; margin: 24px 0; background: var(--line); }
 
 .range-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 19px 20px; }
@@ -201,7 +214,7 @@ button:focus-visible, label:focus-visible, input:focus-visible { outline: 3px so
   .app-shell { padding-top: 42px; }
   .workspace { grid-template-columns: 1fr; }
   .control-panel { display: grid; grid-template-columns: minmax(230px, .75fr) minmax(300px, 1.25fr); column-gap: 32px; }
-  .control-panel > .panel-heading:first-child, .upload-stack, .sample-button { grid-column: 1; }
+  .control-panel > .panel-heading:first-child, .upload-stack, .sample-button, .ai-cutout { grid-column: 1; }
   .control-panel > .panel-divider { display: none; }
   .panel-heading--compact, .range-controls { grid-column: 2; }
   .panel-heading--compact { grid-row: 1; }

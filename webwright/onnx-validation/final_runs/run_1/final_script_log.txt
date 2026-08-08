@@ -1,0 +1,4 @@
+step 1 action: loaded self-authored 256x256 PNG locally; AI cutout button enabled
+step 2 action: ONNX inference completed; progress=100
+step 3 action: revealed default wings after cutout; aria-pressed=true
+FINAL_RESPONSE: real ONNX Runtime Web background removal and behind-subject composition succeeded

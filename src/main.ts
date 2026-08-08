@@ -1,4 +1,5 @@
 import { CanvasEditor, type Backdrop, type EditorSnapshot } from './editor'
+import { removeBackgroundOnDevice } from './backgroundRemoval'
 import './style.css'
 
 const element = <T extends HTMLElement>(id: string): T => {
@@ -13,6 +14,13 @@ const emptyState = element<HTMLDivElement>('empty-state')
 const statusMessage = element<HTMLParagraphElement>('status-message')
 const saveButton = element<HTMLButtonElement>('save-png-button')
 const holdButton = element<HTMLButtonElement>('hold-preview-button')
+const aiButton = element<HTMLButtonElement>('ai-cutout-button')
+const aiProgressWrap = element<HTMLDivElement>('ai-progress-wrap')
+const aiProgress = element<HTMLProgressElement>('ai-progress')
+const aiProgressLabel = element<HTMLSpanElement>('ai-progress-label')
+const aiProgressOutput = element<HTMLOutputElement>('ai-progress-output')
+let selectedBaseFile: File | null = null
+let aiBusy = false
 
 const ranges = {
   x: element<HTMLInputElement>('position-x'),
@@ -59,6 +67,7 @@ const syncUi = (snapshot: EditorSnapshot): void => {
   holdButton.disabled = !snapshot.hasOverlayImage
   holdButton.setAttribute('aria-pressed', String(snapshot.revealing))
   canvasWrap.classList.toggle('is-revealing', snapshot.revealing)
+  aiButton.disabled = aiBusy || !selectedBaseFile || !snapshot.hasBaseImage
 }
 
 const editor = new CanvasEditor(canvas, { onChange: syncUi })
@@ -77,7 +86,10 @@ const runImageTask = async (task: () => Promise<void>, success: string): Promise
 
 element<HTMLInputElement>('base-image-input').addEventListener('change', (event) => {
   const file = (event.currentTarget as HTMLInputElement).files?.[0]
-  if (file) void runImageTask(() => editor.loadBaseFile(file), 'ベース画像を読み込みました')
+  if (file) {
+    selectedBaseFile = file
+    void runImageTask(() => editor.loadBaseFile(file), 'ベース画像を読み込みました。AI切り抜きを利用できます')
+  }
 })
 
 element<HTMLInputElement>('overlay-image-input').addEventListener('change', (event) => {
@@ -86,7 +98,43 @@ element<HTMLInputElement>('overlay-image-input').addEventListener('change', (eve
 })
 
 element<HTMLButtonElement>('load-sample-button').addEventListener('click', () => {
+  selectedBaseFile = null
   void runImageTask(() => editor.loadSample(), 'サンプルを読み込みました。ボタンを押して翼を確認できます')
+})
+
+aiButton.addEventListener('click', async () => {
+  const source = selectedBaseFile
+  if (!source || aiBusy) return
+
+  aiBusy = true
+  aiButton.disabled = true
+  aiButton.setAttribute('aria-busy', 'true')
+  aiProgressWrap.hidden = false
+  aiProgress.value = 0
+  aiProgressOutput.value = '0%'
+  aiProgressLabel.textContent = 'ONNXモデルを準備しています'
+  setStatus('AI切り抜きを開始しました。初回はモデル取得に時間がかかります')
+
+  try {
+    const foreground = await removeBackgroundOnDevice(source, ({ asset, percent }) => {
+      aiProgress.value = percent
+      aiProgressOutput.value = `${percent}%`
+      aiProgressLabel.textContent = asset.includes('model') ? 'ONNXモデルを取得中' : '実行環境を準備中'
+    })
+    if (selectedBaseFile !== source) throw new Error('処理中に画像が変更されました。もう一度実行してください。')
+    if (!editor.getSnapshot().hasOverlayImage) await editor.loadSampleOverlay()
+    await editor.loadForegroundBlob(foreground)
+    aiProgress.value = 100
+    aiProgressOutput.value = '100%'
+    aiProgressLabel.textContent = '切り抜き完了'
+    setStatus('AI切り抜きが完了しました。翼を被写体の背後へ配置しました')
+  } catch (error) {
+    setStatus(error instanceof Error ? `AI切り抜きに失敗しました: ${error.message}` : 'AI切り抜きに失敗しました。', true)
+  } finally {
+    aiBusy = false
+    aiButton.removeAttribute('aria-busy')
+    syncUi(editor.getSnapshot())
+  }
 })
 
 ranges.x.addEventListener('input', () => editor.setTransform({ x: Number(ranges.x.value) / 100 }))

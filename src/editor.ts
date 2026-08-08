@@ -30,6 +30,7 @@ export class CanvasEditor {
   private revealing = false
   private baseImage: LoadedImage | null = null
   private overlayImage: LoadedImage | null = null
+  private foregroundImage: LoadedImage | null = null
   private activePointerId: number | null = null
   private dragOffset = { x: 0, y: 0 }
 
@@ -62,6 +63,7 @@ export class CanvasEditor {
       revealing: this.revealing,
       hasBaseImage: this.baseImage !== null,
       hasOverlayImage: this.overlayImage !== null,
+      hasForegroundImage: this.foregroundImage !== null,
     }
   }
 
@@ -74,6 +76,7 @@ export class CanvasEditor {
     this.assertImageFile(file)
     const image = await this.decodeFile(file)
     this.replaceImage('base', image)
+    this.replaceImage('foreground', null)
     this.resizeForBase(image)
     this.commit()
   }
@@ -85,6 +88,23 @@ export class CanvasEditor {
     this.commit()
   }
 
+  async loadForegroundBlob(blob: Blob): Promise<void> {
+    const image = await this.decodeFile(blob)
+    this.replaceImage('foreground', image)
+    this.commit()
+  }
+
+  async loadSampleOverlay(): Promise<void> {
+    const overlay = await this.decodeUrl(SAMPLE_ASSETS.overlay)
+    this.replaceImage('overlay', overlay)
+    this.commit()
+  }
+
+  clearForeground(): void {
+    this.replaceImage('foreground', null)
+    this.commit()
+  }
+
   async loadSample(): Promise<void> {
     const [base, overlay] = await Promise.all([
       this.decodeUrl(SAMPLE_ASSETS.base),
@@ -92,6 +112,7 @@ export class CanvasEditor {
     ])
     this.replaceImage('base', base)
     this.replaceImage('overlay', overlay)
+    this.replaceImage('foreground', null)
     this.resizeForBase(base)
     this.transform = copyTransform(DEFAULT_TRANSFORM)
     this.commit()
@@ -133,6 +154,9 @@ export class CanvasEditor {
       ctx.drawImage(this.baseImage, 0, 0, canvas.width, canvas.height)
     }
     if (this.overlayImage) this.drawOverlay(ctx, this.overlayImage)
+    if (this.foregroundImage) {
+      ctx.drawImage(this.foregroundImage, 0, 0, canvas.width, canvas.height)
+    }
     ctx.restore()
   }
 
@@ -171,6 +195,7 @@ export class CanvasEditor {
     this.canvas.removeEventListener('pointercancel', this.handlePointerUp)
     this.closeImage(this.baseImage)
     this.closeImage(this.overlayImage)
+    this.closeImage(this.foregroundImage)
   }
 
   private commit(): void {
@@ -216,10 +241,15 @@ export class CanvasEditor {
     this.canvas.height = Math.max(1, Math.round(image.height * ratio))
   }
 
-  private replaceImage(kind: 'base' | 'overlay', image: LoadedImage): void {
-    const previous = kind === 'base' ? this.baseImage : this.overlayImage
+  private replaceImage(kind: 'base' | 'overlay' | 'foreground', image: LoadedImage | null): void {
+    const previous = kind === 'base'
+      ? this.baseImage
+      : kind === 'overlay'
+        ? this.overlayImage
+        : this.foregroundImage
     if (kind === 'base') this.baseImage = image
-    else this.overlayImage = image
+    else if (kind === 'overlay') this.overlayImage = image
+    else this.foregroundImage = image
     this.closeImage(previous)
   }
 
@@ -231,7 +261,7 @@ export class CanvasEditor {
     if (!file.type.startsWith('image/')) throw new TypeError('Please select an image file.')
   }
 
-  private async decodeFile(file: File): Promise<LoadedImage> {
+  private async decodeFile(file: Blob): Promise<LoadedImage> {
     if ('createImageBitmap' in window) return await createImageBitmap(file)
     const url = URL.createObjectURL(file)
     try {

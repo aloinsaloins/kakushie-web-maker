@@ -14,6 +14,7 @@ test('initial state is ready for local image editing', async ({ page }) => {
   await expect(page.getByText('ここに画像が表示されます')).toBeVisible()
   await expect(page.getByTestId('save-png-button')).toBeDisabled()
   await expect(page.getByTestId('hold-preview-button')).toBeDisabled()
+  await expect(page.getByTestId('ai-cutout-button')).toBeDisabled()
   await expect(page.locator('#backdrop-checker')).toBeChecked()
   await expect(page.getByTestId('canvas-wrap')).toHaveClass(/backdrop-checker/)
   await expect(page.locator('#status-message')).toHaveText('画像を選ぶと編集を開始できます')
@@ -27,11 +28,24 @@ test('sample loading enables preview controls and hides the empty state', async 
   await expect(page.locator('#empty-state')).toBeHidden()
   await expect(page.getByTestId('save-png-button')).toBeEnabled()
   await expect(page.getByTestId('hold-preview-button')).toBeEnabled()
+  await expect(page.getByTestId('ai-cutout-button')).toBeDisabled()
   const canvasSize = await page.getByTestId('editor-canvas').evaluate((canvas: HTMLCanvasElement) => ({
     width: canvas.width,
     height: canvas.height,
   }))
   expect(canvasSize).toEqual({ width: 1200, height: 1200 })
+})
+
+test('local base image enables the ONNX background removal action', async ({ page }) => {
+  await page.getByTestId('base-image-input').setInputFiles({
+    name: 'self-authored.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'),
+  })
+
+  await expect(page.locator('#status-message')).toContainText('AI切り抜きを利用できます')
+  await expect(page.getByTestId('ai-cutout-button')).toBeEnabled()
+  await expect(page.locator('#ai-progress-wrap')).toBeHidden()
 })
 
 test('range controls update their displayed values', async ({ page }) => {

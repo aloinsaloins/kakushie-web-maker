@@ -83,6 +83,30 @@
             <span aria-hidden="true">✦</span> サンプルから始める
           </button>
 
+          <div class="ai-cutout" aria-labelledby="ai-cutout-title">
+            <div class="ai-cutout-heading">
+              <span class="ai-chip">ONNX</span>
+              <div>
+                <strong id="ai-cutout-title">AIで被写体を切り抜く</strong>
+                <small>翼を被写体の背後へ自動配置</small>
+              </div>
+            </div>
+            <button
+              class="ai-cutout-button"
+              id="ai-cutout-button"
+              data-testid="ai-cutout-button"
+              type="button"
+              disabled
+            >
+              <span aria-hidden="true">✂</span> 背景を除去して合成
+            </button>
+            <div class="ai-progress" id="ai-progress-wrap" hidden>
+              <div><span id="ai-progress-label">モデルを準備しています</span><output id="ai-progress-output">0%</output></div>
+              <progress id="ai-progress" data-testid="ai-progress" max="100" value="0">0%</progress>
+            </div>
+            <p>画像は送信されません。初回のみONNXモデル／WASM（約40MB）を取得し、ブラウザにキャッシュします。</p>
+          </div>
+
           <div class="panel-divider" aria-hidden="true"></div>
 
           <div class="panel-heading panel-heading--compact">
@@ -212,6 +236,7 @@
         <div>
           <h2 id="notice-title">安心して試せます</h2>
           <p>画像処理はすべてこのブラウザ内で完結し、サーバーへ送信されません。</p>
+          <p>AI切り抜きの初回利用時だけ、実行用のONNXモデルとWASMをIMG.LYの配信元から取得します。</p>
         </div>
         <p class="notice-caution">
           <strong>Xでの互換性について</strong>

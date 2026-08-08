@@ -1,0 +1,4 @@
+step 1 action: loaded rights-safe built-in sample; desktop editor and preview are visible
+step 2 action: held reveal preview; aria-pressed=true
+step 3 action: mobile viewport=390x844; documentWidth=390; controls remain reachable
+FINAL_RESPONSE: desktop sample, held reveal preview, and mobile layout captured successfully

@@ -1,0 +1,8 @@
+step 0 action: Firefox page creation unavailable (TypeError: browserContext.newPage: Cannot read properties of undefined (reading '_page')); use installed local Chromium fallback for evidence capture
+step 1 action: opened public UI 'カクシエMAKER — タップすると変わる画像、つくれます。'; visible headings include 画像を選ぶ / 1
+隠し画像を読み込む / 隠し方を調整 / 出力サイズ / ブラシ編集 / タップ前の見せ方・明度 / 編集キャンバス / プレビュー確認 / 書き出し / 4
+書き出し
+step 2 action: loaded only the in-memory self-authored PNG; UI confirmed 'webwright-self-authored-test.png （クリックで変更）'
+step 3 action: observed preview/export UI without clicking download or external links; format=png8; warning=⚠️ 投稿は必ずPCのWebブラウザ（x.com）から。 スマホアプリからの投稿は画像がJPEGに変換され、仕掛けが消えます。 投稿後、スマホでの表示に反映されるまで1〜2分かかることがあります。少し待ってから確認してください。
+
+FINAL_RESPONSE: 公開UIは『画像を選ぶ→隠し方を調整→プレビュー確認→書き出し』の4段階。JPEG/PNG/WebPは40MBまで。PNG8推奨。X投稿はPC版x.comを使い、スマホアプリではJPEG化で仕掛けが消える可能性、反映に1〜2分かかる場合がある。

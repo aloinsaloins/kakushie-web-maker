@@ -5,6 +5,7 @@ import {
   type EditorSnapshot,
   type LayerTransform,
 } from './types'
+import { applyXTransparencyEffect, encodePng8, type XExportFormat } from './xExport'
 
 export interface CanvasEditorOptions {
   onChange?: (snapshot: EditorSnapshot) => void
@@ -188,6 +189,52 @@ export class CanvasEditor {
     window.setTimeout(() => URL.revokeObjectURL(url), 0)
   }
 
+  createXEffectImageData(): ImageData {
+    if (!this.baseImage) throw new Error('先にベース画像を読み込んでください。')
+    if (!this.overlayImage) throw new Error('先に隠しレイヤーを読み込んでください。')
+
+    const composite = this.makeOffscreenCanvas()
+    const compositeContext = composite.getContext('2d')
+    const overlayMask = this.makeOffscreenCanvas()
+    const overlayMaskContext = overlayMask.getContext('2d')
+    if (!compositeContext || !overlayMaskContext) throw new Error('X向け画像を作成できませんでした。')
+
+    compositeContext.drawImage(this.baseImage, 0, 0, composite.width, composite.height)
+    this.drawOverlay(compositeContext, this.overlayImage, true)
+    if (this.foregroundImage) {
+      compositeContext.drawImage(this.foregroundImage, 0, 0, composite.width, composite.height)
+    }
+
+    this.drawOverlay(overlayMaskContext, this.overlayImage, true, 1)
+    const foregroundMask = this.foregroundImage ? this.makeOffscreenCanvas() : undefined
+    if (foregroundMask && this.foregroundImage) {
+      const foregroundContext = foregroundMask.getContext('2d')
+      if (!foregroundContext) throw new Error('前景マスクを作成できませんでした。')
+      foregroundContext.drawImage(this.foregroundImage, 0, 0, foregroundMask.width, foregroundMask.height)
+    }
+
+    return applyXTransparencyEffect(
+      compositeContext.getImageData(0, 0, composite.width, composite.height),
+      overlayMaskContext.getImageData(0, 0, overlayMask.width, overlayMask.height),
+      foregroundMask?.getContext('2d')?.getImageData(0, 0, foregroundMask.width, foregroundMask.height),
+    )
+  }
+
+  async toXEffectPngBlob(format: XExportFormat = 'png8'): Promise<Blob> {
+    const image = this.createXEffectImageData()
+    if (format === 'png8') return await encodePng8(image)
+    const output = this.makeOffscreenCanvas()
+    const context = output.getContext('2d')
+    if (!context) throw new Error('X向け画像を作成できませんでした。')
+    context.putImageData(image, 0, 0)
+    return await this.canvasToBlob(output)
+  }
+
+  async downloadXEffectPng(format: XExportFormat = 'png8', filename = 'kakushie-x.png'): Promise<void> {
+    const blob = await this.toXEffectPngBlob(format)
+    this.downloadBlob(blob, filename)
+  }
+
   destroy(): void {
     this.canvas.removeEventListener('pointerdown', this.handlePointerDown)
     this.canvas.removeEventListener('pointermove', this.handlePointerMove)
@@ -221,18 +268,48 @@ export class CanvasEditor {
     }
   }
 
-  private drawOverlay(ctx: CanvasRenderingContext2D, image: LoadedImage): void {
+  private drawOverlay(
+    ctx: CanvasRenderingContext2D,
+    image: LoadedImage,
+    forceVisible = false,
+    opacity = this.transform.opacity,
+  ): void {
     const canvasShortSide = Math.min(this.canvas.width, this.canvas.height)
     const naturalShortSide = Math.min(image.width, image.height)
     const scale = (canvasShortSide / naturalShortSide) * this.transform.scale
-    const visibleFactor = this.revealing ? 1 : 1 - this.revealStrength
+    const visibleFactor = forceVisible || this.revealing ? 1 : 1 - this.revealStrength
 
     ctx.save()
     ctx.translate(this.transform.x * this.canvas.width, this.transform.y * this.canvas.height)
     ctx.rotate((this.transform.rotation * Math.PI) / 180)
-    ctx.globalAlpha = this.transform.opacity * visibleFactor
+    ctx.globalAlpha = opacity * visibleFactor
     ctx.drawImage(image, (-image.width * scale) / 2, (-image.height * scale) / 2, image.width * scale, image.height * scale)
     ctx.restore()
+  }
+
+  private makeOffscreenCanvas(): HTMLCanvasElement {
+    const canvas = document.createElement('canvas')
+    canvas.width = this.canvas.width
+    canvas.height = this.canvas.height
+    return canvas
+  }
+
+  private async canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((blob) => {
+        if (blob) resolve(blob)
+        else reject(new Error('PNG export failed.'))
+      }, 'image/png')
+    })
+  }
+
+  private downloadBlob(blob: Blob, filename: string): void {
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = filename.toLowerCase().endsWith('.png') ? filename : `${filename}.png`
+    anchor.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 0)
   }
 
   private resizeForBase(image: LoadedImage): void {

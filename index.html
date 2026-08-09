@@ -219,6 +219,40 @@
             <p class="canvas-hint"><span aria-hidden="true">↗</span> レイヤーはキャンバス上でも移動できます</p>
           </div>
 
+          <section class="x-export" aria-labelledby="x-export-title">
+            <div class="x-export-heading">
+              <div>
+                <p class="section-kicker">X向け・実験機能</p>
+                <h2 id="x-export-title">背景差で変わる透過PNG</h2>
+              </div>
+              <label class="x-format" for="x-export-format">
+                形式
+                <select id="x-export-format" data-testid="x-export-format">
+                  <option value="png8">PNG8（推奨）</option>
+                  <option value="rgba">RGBA</option>
+                </select>
+              </label>
+            </div>
+            <p class="x-export-copy">
+              隠しレイヤー部分を2値透明に変換します。下の白／黒背景で差が出れば、投稿前のローカル確認は成功です。
+            </p>
+            <div class="x-preview-grid" id="x-preview-grid" hidden>
+              <figure class="x-preview x-preview--light">
+                <canvas id="x-preview-light" aria-label="白背景でのX向け画像プレビュー"></canvas>
+                <figcaption>白背景（タップ前の想定）</figcaption>
+              </figure>
+              <figure class="x-preview x-preview--dark">
+                <canvas id="x-preview-dark" aria-label="黒背景でのX向け画像プレビュー"></canvas>
+                <figcaption>黒背景（表示変化の確認）</figcaption>
+              </figure>
+            </div>
+            <div class="x-export-actions">
+              <button id="x-preview-button" data-testid="x-preview-button" type="button" disabled>白／黒で確認</button>
+              <button id="x-save-button" data-testid="x-save-button" type="button" disabled>X向けPNGを保存 ↓</button>
+            </div>
+            <p class="x-export-note">X側の変換仕様は変わるため効果は保証されません。PC版Xへ投稿する前に、保存画像の透明部分をご確認ください。</p>
+          </section>
+
           <div class="action-bar">
             <button class="reset-button" id="reset-button" data-testid="reset-button" type="button">
               <span aria-hidden="true">↺</span> リセット

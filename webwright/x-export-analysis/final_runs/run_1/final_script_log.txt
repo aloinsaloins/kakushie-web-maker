@@ -1,0 +1,5 @@
+step 0 action: Firefox unavailable (browser.newPage: Cannot read properties of undefined (reading '_page')); used Chromium fallback
+step 1 action: uploaded self-authored quadrant PNG; reset to hidden; painted the left half with the public reveal brush
+step 2 action: downloaded public PNG8 output as kakushie-maker_png8_2432x2432.png
+step 3 action: downloaded public RGBA output as kakushie-maker_rgba_2432x2432.png
+FINAL_RESPONSE: controlled public export completed without external posting; files=reference-png8.png,reference-rgba.png

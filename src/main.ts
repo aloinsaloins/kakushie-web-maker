@@ -1,5 +1,6 @@
 import { CanvasEditor, type Backdrop, type EditorSnapshot } from './editor'
 import { removeBackgroundOnDevice } from './backgroundRemoval'
+import type { XExportFormat } from './xExport'
 import './style.css'
 
 const element = <T extends HTMLElement>(id: string): T => {
@@ -19,6 +20,12 @@ const aiProgressWrap = element<HTMLDivElement>('ai-progress-wrap')
 const aiProgress = element<HTMLProgressElement>('ai-progress')
 const aiProgressLabel = element<HTMLSpanElement>('ai-progress-label')
 const aiProgressOutput = element<HTMLOutputElement>('ai-progress-output')
+const xPreviewButton = element<HTMLButtonElement>('x-preview-button')
+const xSaveButton = element<HTMLButtonElement>('x-save-button')
+const xFormat = element<HTMLSelectElement>('x-export-format')
+const xPreviewGrid = element<HTMLDivElement>('x-preview-grid')
+const xPreviewLight = element<HTMLCanvasElement>('x-preview-light')
+const xPreviewDark = element<HTMLCanvasElement>('x-preview-dark')
 let selectedBaseFile: File | null = null
 let aiBusy = false
 
@@ -68,6 +75,9 @@ const syncUi = (snapshot: EditorSnapshot): void => {
   holdButton.setAttribute('aria-pressed', String(snapshot.revealing))
   canvasWrap.classList.toggle('is-revealing', snapshot.revealing)
   aiButton.disabled = aiBusy || !selectedBaseFile || !snapshot.hasBaseImage
+  const canExportX = snapshot.hasBaseImage && snapshot.hasOverlayImage
+  xPreviewButton.disabled = !canExportX
+  xSaveButton.disabled = !canExportX
 }
 
 const editor = new CanvasEditor(canvas, { onChange: syncUi })
@@ -194,6 +204,42 @@ saveButton.addEventListener('click', async () => {
   } finally {
     editor.setRevealing(wasRevealing)
     saveButton.disabled = !editor.getSnapshot().hasBaseImage
+  }
+})
+
+const updateXPreviews = (): void => {
+  const image = editor.createXEffectImageData()
+  for (const preview of [xPreviewLight, xPreviewDark]) {
+    preview.width = image.width
+    preview.height = image.height
+    const context = preview.getContext('2d')
+    if (!context) throw new Error('プレビューを表示できませんでした。')
+    context.putImageData(image, 0, 0)
+  }
+  xPreviewGrid.hidden = false
+}
+
+xPreviewButton.addEventListener('click', () => {
+  try {
+    updateXPreviews()
+    setStatus('白背景と黒背景の差を表示しました。差が見える部分が隠し領域です')
+  } catch (error) {
+    setStatus(error instanceof Error ? error.message : 'X向けプレビューを作成できませんでした。', true)
+  }
+})
+
+xSaveButton.addEventListener('click', async () => {
+  try {
+    xSaveButton.disabled = true
+    updateXPreviews()
+    const format = xFormat.value as XExportFormat
+    await editor.downloadXEffectPng(format, `kakushie-x-${format}-${new Date().toISOString().slice(0, 10)}.png`)
+    setStatus(`${format === 'png8' ? 'PNG8' : 'RGBA'}形式のX向け透過PNGを保存しました`)
+  } catch (error) {
+    setStatus(error instanceof Error ? error.message : 'X向けPNGを保存できませんでした。', true)
+  } finally {
+    const snapshot = editor.getSnapshot()
+    xSaveButton.disabled = !snapshot.hasBaseImage || !snapshot.hasOverlayImage
   }
 })
 

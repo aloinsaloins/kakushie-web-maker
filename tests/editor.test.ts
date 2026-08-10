@@ -220,6 +220,15 @@ describe('CanvasEditor', () => {
     ])
   })
 
+  it('accepts a processed transparent Blob as the hidden layer', async () => {
+    const { canvas } = makeCanvas()
+    const editor = new CanvasEditor(canvas)
+
+    await editor.loadOverlayBlob(new Blob(['transparent overlay'], { type: 'image/png' }))
+
+    expect(editor.getSnapshot().hasOverlayImage).toBe(true)
+  })
+
   it('rejects PNG export when the browser returns no Blob', async () => {
     const { canvas, toBlob } = makeCanvas()
     toBlob.mockImplementation((callback: BlobCallback) => callback(null))

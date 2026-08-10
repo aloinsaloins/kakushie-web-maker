@@ -84,7 +84,12 @@ export class CanvasEditor {
 
   async loadOverlayFile(file: File): Promise<void> {
     this.assertImageFile(file)
-    const image = await this.decodeFile(file)
+    await this.loadOverlayBlob(file)
+  }
+
+  async loadOverlayBlob(blob: Blob): Promise<void> {
+    if (blob.type && !blob.type.startsWith('image/')) throw new TypeError('Please select an image file.')
+    const image = await this.decodeFile(blob)
     this.replaceImage('overlay', image)
     this.commit()
   }

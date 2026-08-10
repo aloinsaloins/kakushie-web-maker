@@ -88,8 +88,8 @@
             <div class="ai-cutout-heading">
               <span class="ai-chip">ONNX</span>
               <div>
-                <strong id="ai-cutout-title">AIで被写体を切り抜く</strong>
-                <small>翼を被写体の背後へ自動配置</small>
+                <strong id="ai-cutout-title">両方の背景をまとめて除去</strong>
+                <small>ベース→隠しレイヤーの順に処理して合成</small>
               </div>
             </div>
             <button
@@ -99,13 +99,13 @@
               type="button"
               disabled
             >
-              <span aria-hidden="true">✂</span> 背景を除去して合成
+              <span aria-hidden="true">✂</span> 両方の背景を除去して合成
             </button>
             <div class="ai-progress" id="ai-progress-wrap" hidden>
               <div><span id="ai-progress-label">モデルを準備しています</span><output id="ai-progress-output">0%</output></div>
               <progress id="ai-progress" data-testid="ai-progress" max="100" value="0">0%</progress>
             </div>
-            <p>画像は送信されません。初回のみONNXモデル／WASM（約40MB）を取得し、ブラウザにキャッシュします。</p>
+            <p>選択済みの画像を1回の操作で順番に処理します。画像は送信されません。初回のみONNXモデル／WASM（約40MB）を取得します。</p>
           </div>
 
           <div class="panel-divider" aria-hidden="true"></div>

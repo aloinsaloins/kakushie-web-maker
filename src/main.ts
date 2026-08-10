@@ -33,6 +33,7 @@ const xPreviewGrid = element<HTMLDivElement>('x-preview-grid')
 const xPreviewLight = element<HTMLCanvasElement>('x-preview-light')
 const xPreviewDark = element<HTMLCanvasElement>('x-preview-dark')
 let selectedBaseFile: File | null = null
+let selectedOverlayFile: File | null = null
 let aiBusy = false
 
 const showFileSelection = (
@@ -94,7 +95,9 @@ const syncUi = (snapshot: EditorSnapshot): void => {
   holdButton.disabled = !snapshot.hasOverlayImage
   holdButton.setAttribute('aria-pressed', String(snapshot.revealing))
   canvasWrap.classList.toggle('is-revealing', snapshot.revealing)
-  aiButton.disabled = aiBusy || !selectedBaseFile || !snapshot.hasBaseImage
+  const canProcessBase = selectedBaseFile !== null && snapshot.hasBaseImage
+  const canProcessOverlay = selectedOverlayFile !== null && snapshot.hasOverlayImage
+  aiButton.disabled = aiBusy || (!canProcessBase && !canProcessOverlay)
   const canExportX = snapshot.hasBaseImage && snapshot.hasOverlayImage
   xPreviewButton.disabled = !canExportX
   xSaveButton.disabled = !canExportX
@@ -121,6 +124,7 @@ baseInput.addEventListener('change', (event) => {
     selectedBaseFile = file
     void runImageTask(() => editor.loadBaseFile(file), 'ベース画像を読み込みました。AI切り抜きを利用できます')
   } else {
+    selectedBaseFile = null
     showFileSelection(baseImageCard, baseImageHelp, null, 'JPG / PNG / WebP')
   }
 })
@@ -128,15 +132,18 @@ baseInput.addEventListener('change', (event) => {
 overlayInput.addEventListener('change', (event) => {
   const file = (event.currentTarget as HTMLInputElement).files?.[0]
   if (file) {
+    selectedOverlayFile = file
     showFileSelection(overlayImageCard, overlayImageHelp, file.name, '透過PNGがおすすめ')
     void runImageTask(() => editor.loadOverlayFile(file), '隠しレイヤーを読み込みました')
   } else {
+    selectedOverlayFile = null
     showFileSelection(overlayImageCard, overlayImageHelp, null, '透過PNGがおすすめ')
   }
 })
 
 element<HTMLButtonElement>('load-sample-button').addEventListener('click', () => {
   selectedBaseFile = null
+  selectedOverlayFile = null
   baseInput.value = ''
   overlayInput.value = ''
   showFileSelection(baseImageCard, baseImageHelp, '内蔵サンプル（ベース）', 'JPG / PNG / WebP')
@@ -145,8 +152,14 @@ element<HTMLButtonElement>('load-sample-button').addEventListener('click', () =>
 })
 
 aiButton.addEventListener('click', async () => {
-  const source = selectedBaseFile
-  if (!source || aiBusy) return
+  const baseSource = selectedBaseFile
+  const overlaySource = selectedOverlayFile
+  if ((!baseSource && !overlaySource) || aiBusy) return
+
+  const tasks = [
+    ...(baseSource ? [{ kind: 'ベース画像', source: baseSource }] : []),
+    ...(overlaySource ? [{ kind: '隠しレイヤー', source: overlaySource }] : []),
+  ]
 
   aiBusy = true
   aiButton.disabled = true
@@ -154,22 +167,41 @@ aiButton.addEventListener('click', async () => {
   aiProgressWrap.hidden = false
   aiProgress.value = 0
   aiProgressOutput.value = '0%'
-  aiProgressLabel.textContent = 'ONNXモデルを準備しています'
-  setStatus('AI切り抜きを開始しました。初回はモデル取得に時間がかかります')
+  aiProgressLabel.textContent = `1/${tasks.length} ONNXモデルを準備しています`
+  setStatus(`${tasks.length}枚のAI背景除去を開始しました。初回はモデル取得に時間がかかります`)
 
   try {
-    const foreground = await removeBackgroundOnDevice(source, ({ asset, percent }) => {
-      aiProgress.value = percent
-      aiProgressOutput.value = `${percent}%`
-      aiProgressLabel.textContent = asset.includes('model') ? 'ONNXモデルを取得中' : '実行環境を準備中'
-    })
-    if (selectedBaseFile !== source) throw new Error('処理中に画像が変更されました。もう一度実行してください。')
-    if (!editor.getSnapshot().hasOverlayImage) await editor.loadSampleOverlay()
-    await editor.loadForegroundBlob(foreground)
+    for (const [index, task] of tasks.entries()) {
+      const step = index + 1
+      const result = await removeBackgroundOnDevice(task.source, ({ asset, percent }) => {
+        const overallPercent = Math.round(((index + percent / 100) / tasks.length) * 100)
+        aiProgress.value = overallPercent
+        aiProgressOutput.value = `${overallPercent}%`
+        const phase = asset.includes('model') ? 'ONNXモデルを取得中' : '背景を除去中'
+        aiProgressLabel.textContent = `${step}/${tasks.length} ${task.kind}: ${phase}`
+      })
+
+      const currentSource = task.kind === 'ベース画像' ? selectedBaseFile : selectedOverlayFile
+      if (currentSource !== task.source) {
+        throw new Error(`${task.kind}が処理中に変更されました。もう一度実行してください。`)
+      }
+      if (task.kind === 'ベース画像') {
+        if (!editor.getSnapshot().hasOverlayImage) await editor.loadSampleOverlay()
+        await editor.loadForegroundBlob(result)
+      } else {
+        await editor.loadOverlayBlob(result)
+      }
+      const completedPercent = Math.round((step / tasks.length) * 100)
+      aiProgress.value = completedPercent
+      aiProgressOutput.value = `${completedPercent}%`
+      aiProgressLabel.textContent = `${step}/${tasks.length} ${task.kind}: 完了`
+    }
     aiProgress.value = 100
     aiProgressOutput.value = '100%'
-    aiProgressLabel.textContent = '切り抜き完了'
-    setStatus('AI切り抜きが完了しました。翼を被写体の背後へ配置しました')
+    aiProgressLabel.textContent = `${tasks.length}/${tasks.length} 背景除去と合成が完了しました`
+    setStatus(tasks.length === 2
+      ? 'ベース画像と隠しレイヤーの背景除去が完了し、合成しました'
+      : `${tasks[0].kind}の背景除去が完了し、合成しました`)
   } catch (error) {
     setStatus(error instanceof Error ? `AI切り抜きに失敗しました: ${error.message}` : 'AI切り抜きに失敗しました。', true)
   } finally {

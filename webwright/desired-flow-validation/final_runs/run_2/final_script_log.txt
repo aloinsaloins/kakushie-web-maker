@@ -1,0 +1,2 @@
+step 1 action: hold preview temporarily drew the fully-overlapping hidden layer above the cat; purplePixels=0->160117->0
+FINAL_RESPONSE: front inspection passed while export layer order remained unchanged; no external action performed

@@ -29,6 +29,7 @@ export class CanvasEditor {
   private revealStrength = 1
   private backdrop: Backdrop = 'light'
   private revealing = false
+  private inspectingOverlay = false
   private baseImage: LoadedImage | null = null
   private overlayImage: LoadedImage | null = null
   private foregroundImage: LoadedImage | null = null
@@ -145,9 +146,11 @@ export class CanvasEditor {
     this.commit()
   }
 
-  setRevealing(value: boolean): void {
-    if (this.revealing === value) return
+  setRevealing(value: boolean, bringOverlayToFront = false): void {
+    const inspectingOverlay = value && bringOverlayToFront
+    if (this.revealing === value && this.inspectingOverlay === inspectingOverlay) return
     this.revealing = value
+    this.inspectingOverlay = inspectingOverlay
     this.commit()
   }
 
@@ -159,10 +162,11 @@ export class CanvasEditor {
     if (this.baseImage) {
       ctx.drawImage(this.baseImage, 0, 0, canvas.width, canvas.height)
     }
-    if (this.overlayImage) this.drawOverlay(ctx, this.overlayImage)
+    if (this.overlayImage && !this.inspectingOverlay) this.drawOverlay(ctx, this.overlayImage)
     if (this.foregroundImage) {
       ctx.drawImage(this.foregroundImage, 0, 0, canvas.width, canvas.height)
     }
+    if (this.overlayImage && this.inspectingOverlay) this.drawOverlay(ctx, this.overlayImage)
     ctx.restore()
   }
 
@@ -171,6 +175,7 @@ export class CanvasEditor {
     this.revealStrength = 1
     this.backdrop = 'light'
     this.revealing = false
+    this.inspectingOverlay = false
     this.commit()
   }
 

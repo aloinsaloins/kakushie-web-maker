@@ -15,3 +15,7 @@
 - CP4: `final_execution_4_white_black_x_previews.png`、透明305/262,144画素。
 - CP5: ログstep 5。color type 3、`IHDR/PLTE/tRNS/IDAT/IEND`。
 - CP6: FINAL_RESPONSEログ。外部送信なし。
+
+## Front-inspection regression
+
+`final_runs/run_2/` で猫と完全に重なる透過の紫星を使用。長押し前後の紫画素は `0 → 160,117 → 0` となり、確認中だけ隠しレイヤーが猫の前面へ表示されることを証跡化した。保存時の背面レイヤー順はUnitテストで維持を確認。

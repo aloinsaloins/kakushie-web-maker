@@ -236,7 +236,7 @@ document.querySelectorAll<HTMLInputElement>('input[name="backdrop"]').forEach((i
   })
 })
 
-const reveal = (): void => editor.setRevealing(true)
+const reveal = (): void => editor.setRevealing(true, true)
 const conceal = (): void => editor.setRevealing(false)
 holdButton.addEventListener('pointerdown', reveal)
 holdButton.addEventListener('pointerup', conceal)

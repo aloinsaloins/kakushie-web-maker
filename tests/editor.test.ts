@@ -220,6 +220,29 @@ describe('CanvasEditor', () => {
     ])
   })
 
+  it('draws the hidden layer above the cutout only during front inspection', async () => {
+    const { canvas, context } = makeCanvas()
+    vi.stubGlobal('createImageBitmap', vi.fn(async (blob: Blob) => ({
+      width: 640,
+      height: 480,
+      label: blob instanceof File ? blob.name : 'foreground.png',
+    })))
+    const editor = new CanvasEditor(canvas)
+
+    await editor.loadBaseFile(new File(['base'], 'base.png', { type: 'image/png' }))
+    await editor.loadOverlayFile(new File(['wing'], 'wing.png', { type: 'image/png' }))
+    await editor.loadForegroundBlob(new Blob(['cutout'], { type: 'image/png' }))
+    editor.setRevealing(true, true)
+    context.drawImage.mockClear()
+    editor.render()
+
+    expect(context.drawImage.mock.calls.map(([image]) => (image as { label: string }).label)).toEqual([
+      'base.png',
+      'foreground.png',
+      'wing.png',
+    ])
+  })
+
   it('accepts a processed transparent Blob as the hidden layer', async () => {
     const { canvas } = makeCanvas()
     const editor = new CanvasEditor(canvas)

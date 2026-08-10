@@ -44,11 +44,11 @@
           </div>
 
           <div class="upload-stack">
-            <label class="upload-card" for="base-image-input" data-testid="base-image-dropzone">
+            <label class="upload-card" id="base-image-card" for="base-image-input" data-testid="base-image-dropzone">
               <span class="upload-icon" aria-hidden="true">＋</span>
               <span class="upload-copy">
                 <strong>ベース画像</strong>
-                <small id="base-image-help">JPG / PNG / WebP</small>
+                <small id="base-image-help" aria-live="polite">JPG / PNG / WebP</small>
               </span>
               <span class="upload-action">選択</span>
             </label>
@@ -61,11 +61,11 @@
               aria-describedby="base-image-help"
             />
 
-            <label class="upload-card" for="overlay-image-input" data-testid="overlay-image-dropzone">
+            <label class="upload-card" id="overlay-image-card" for="overlay-image-input" data-testid="overlay-image-dropzone">
               <span class="upload-icon upload-icon--layer" aria-hidden="true">＋</span>
               <span class="upload-copy">
                 <strong>隠しレイヤー</strong>
-                <small id="overlay-image-help">透過PNGがおすすめ</small>
+                <small id="overlay-image-help" aria-live="polite">透過PNGがおすすめ</small>
               </span>
               <span class="upload-action">選択</span>
             </label>
@@ -77,6 +77,7 @@
               accept="image/png,image/jpeg,image/webp"
               aria-describedby="overlay-image-help"
             />
+            <p class="file-path-note">選択後にファイル名を表示します。ブラウザの保護仕様により、端末内のフルパスは取得・表示されません。</p>
           </div>
 
           <button class="sample-button" id="load-sample-button" data-testid="load-sample-button" type="button">

@@ -118,12 +118,16 @@ button { color: inherit; }
 .upload-card { display: grid; grid-template-columns: 42px 1fr auto; gap: 12px; align-items: center; min-height: 70px; padding: 11px 13px; background: var(--paper); border: 1px dashed #bbbdb5; border-radius: 12px; cursor: pointer; transition: border-color .18s, background .18s, transform .18s; }
 .upload-card:hover { transform: translateY(-1px); background: var(--white); border-color: var(--moss); }
 .upload-card:focus-within { outline: 3px solid rgb(83 107 95 / 22%); outline-offset: 2px; }
+.upload-card.is-selected { background: #edf3ed; border-style: solid; border-color: #6e967e; box-shadow: inset 3px 0 #6e967e; }
+.upload-card.is-selected .upload-icon::after { content: '✓'; color: #fff; font-size: 15px; font-weight: 800; }
+.upload-card.is-selected .upload-icon { color: transparent; background: #6e967e; }
 .upload-icon { display: grid; place-items: center; width: 42px; height: 42px; color: var(--moss); background: #e2e8e2; border-radius: 9px; font-size: 20px; }
 .upload-icon--layer { color: #9a6441; background: var(--apricot-soft); }
 .upload-copy { display: grid; gap: 3px; min-width: 0; }
 .upload-copy strong { font-size: 13px; font-weight: 600; }
 .upload-copy small { overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
 .upload-action { padding: 6px 9px; color: var(--moss-deep); border: 1px solid var(--line); border-radius: 7px; font-size: 10px; font-weight: 600; }
+.file-path-note { margin: 1px 2px 0; color: var(--muted); font-size: 8px; line-height: 1.55; }
 
 .sample-button { width: 100%; margin-top: 11px; padding: 10px; color: var(--moss-deep); background: transparent; border: 0; border-radius: 9px; font-size: 12px; font-weight: 600; cursor: pointer; }
 .sample-button:hover { background: #e9ece7; }

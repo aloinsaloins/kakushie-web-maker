@@ -20,6 +20,12 @@ const aiProgressWrap = element<HTMLDivElement>('ai-progress-wrap')
 const aiProgress = element<HTMLProgressElement>('ai-progress')
 const aiProgressLabel = element<HTMLSpanElement>('ai-progress-label')
 const aiProgressOutput = element<HTMLOutputElement>('ai-progress-output')
+const baseInput = element<HTMLInputElement>('base-image-input')
+const overlayInput = element<HTMLInputElement>('overlay-image-input')
+const baseImageCard = element<HTMLLabelElement>('base-image-card')
+const overlayImageCard = element<HTMLLabelElement>('overlay-image-card')
+const baseImageHelp = element<HTMLElement>('base-image-help')
+const overlayImageHelp = element<HTMLElement>('overlay-image-help')
 const xPreviewButton = element<HTMLButtonElement>('x-preview-button')
 const xSaveButton = element<HTMLButtonElement>('x-save-button')
 const xFormat = element<HTMLSelectElement>('x-export-format')
@@ -28,6 +34,20 @@ const xPreviewLight = element<HTMLCanvasElement>('x-preview-light')
 const xPreviewDark = element<HTMLCanvasElement>('x-preview-dark')
 let selectedBaseFile: File | null = null
 let aiBusy = false
+
+const showFileSelection = (
+  card: HTMLLabelElement,
+  help: HTMLElement,
+  filename: string | null,
+  fallback: string,
+): void => {
+  card.classList.toggle('is-selected', filename !== null)
+  card.dataset.filename = filename ?? ''
+  help.textContent = filename ? `選択: ${filename}` : fallback
+  help.title = filename ?? ''
+  const action = card.querySelector<HTMLElement>('.upload-action')
+  if (action) action.textContent = filename ? '変更' : '選択'
+}
 
 const ranges = {
   x: element<HTMLInputElement>('position-x'),
@@ -94,21 +114,33 @@ const runImageTask = async (task: () => Promise<void>, success: string): Promise
   }
 }
 
-element<HTMLInputElement>('base-image-input').addEventListener('change', (event) => {
+baseInput.addEventListener('change', (event) => {
   const file = (event.currentTarget as HTMLInputElement).files?.[0]
   if (file) {
+    showFileSelection(baseImageCard, baseImageHelp, file.name, 'JPG / PNG / WebP')
     selectedBaseFile = file
     void runImageTask(() => editor.loadBaseFile(file), 'ベース画像を読み込みました。AI切り抜きを利用できます')
+  } else {
+    showFileSelection(baseImageCard, baseImageHelp, null, 'JPG / PNG / WebP')
   }
 })
 
-element<HTMLInputElement>('overlay-image-input').addEventListener('change', (event) => {
+overlayInput.addEventListener('change', (event) => {
   const file = (event.currentTarget as HTMLInputElement).files?.[0]
-  if (file) void runImageTask(() => editor.loadOverlayFile(file), '隠しレイヤーを読み込みました')
+  if (file) {
+    showFileSelection(overlayImageCard, overlayImageHelp, file.name, '透過PNGがおすすめ')
+    void runImageTask(() => editor.loadOverlayFile(file), '隠しレイヤーを読み込みました')
+  } else {
+    showFileSelection(overlayImageCard, overlayImageHelp, null, '透過PNGがおすすめ')
+  }
 })
 
 element<HTMLButtonElement>('load-sample-button').addEventListener('click', () => {
   selectedBaseFile = null
+  baseInput.value = ''
+  overlayInput.value = ''
+  showFileSelection(baseImageCard, baseImageHelp, '内蔵サンプル（ベース）', 'JPG / PNG / WebP')
+  showFileSelection(overlayImageCard, overlayImageHelp, '内蔵サンプル（隠しレイヤー）', '透過PNGがおすすめ')
   void runImageTask(() => editor.loadSample(), 'サンプルを読み込みました。ボタンを押して翼を確認できます')
 })
 

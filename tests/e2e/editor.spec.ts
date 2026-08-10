@@ -43,6 +43,10 @@ test('local base image enables the ONNX background removal action', async ({ pag
     buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'),
   })
 
+  await expect(page.locator('#base-image-help')).toHaveText('選択: self-authored.png')
+  await expect(page.getByTestId('base-image-dropzone')).toHaveClass(/is-selected/)
+  await expect(page.getByTestId('base-image-dropzone').locator('.upload-action')).toHaveText('変更')
+
   await expect(page.locator('#status-message')).toContainText('AI切り抜きを利用できます')
   await expect(page.getByTestId('ai-cutout-button')).toBeEnabled()
   await expect(page.locator('#ai-progress-wrap')).toBeHidden()

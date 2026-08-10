@@ -229,6 +229,47 @@ describe('CanvasEditor', () => {
     expect(editor.getSnapshot().hasOverlayImage).toBe(true)
   })
 
+  it('draws the processed hidden layer with reveal alpha after both images are cut out', async () => {
+    const { canvas, context } = makeCanvas()
+    vi.stubGlobal('createImageBitmap', vi.fn(async (blob: Blob) => ({
+      width: 640,
+      height: 480,
+      label: blob instanceof File ? blob.name : 'blob.png',
+    })))
+    const editor = new CanvasEditor(canvas)
+
+    await editor.loadBaseFile(new File(['base'], 'base-original.png', { type: 'image/png' }))
+    await editor.loadOverlayFile(new File(['overlay'], 'overlay-original.png', { type: 'image/png' }))
+    await editor.loadForegroundBlob(new File(['cutout'], 'base-cutout.png', { type: 'image/png' }))
+    await editor.loadOverlayBlob(new File(['cutout'], 'overlay-cutout.png', { type: 'image/png' }))
+
+    const draws: Array<{ alpha: number; label: string }> = []
+    context.drawImage.mockImplementation((image: { label: string }) => {
+      draws.push({ alpha: context.globalAlpha, label: image.label })
+    })
+    editor.setRevealing(true)
+    draws.length = 0
+    editor.render()
+
+    expect(editor.getSnapshot()).toMatchObject({
+      hasBaseImage: true,
+      hasOverlayImage: true,
+      hasForegroundImage: true,
+      revealing: true,
+    })
+    expect(draws.map(({ label }) => label)).toEqual([
+      'base-original.png',
+      'overlay-cutout.png',
+      'base-cutout.png',
+    ])
+    expect(draws.find(({ label }) => label === 'overlay-cutout.png')?.alpha).toBeCloseTo(0.72)
+
+    editor.setRevealing(false)
+    draws.length = 0
+    editor.render()
+    expect(draws.find(({ label }) => label === 'overlay-cutout.png')?.alpha).toBe(0)
+  })
+
   it('rejects PNG export when the browser returns no Blob', async () => {
     const { canvas, toBlob } = makeCanvas()
     toBlob.mockImplementation((callback: BlobCallback) => callback(null))

@@ -1,5 +1,5 @@
 import { CanvasEditor, type Backdrop, type EditorSnapshot } from './editor'
-import { removeBackgroundOnDevice } from './backgroundRemoval'
+import { inspectImageAlpha, isUsableCutout, removeBackgroundOnDevice } from './backgroundRemoval'
 import type { XExportFormat } from './xExport'
 import './style.css'
 
@@ -171,6 +171,7 @@ aiButton.addEventListener('click', async () => {
   setStatus(`${tasks.length}枚のAI背景除去を開始しました。初回はモデル取得に時間がかかります`)
 
   try {
+    const warnings: string[] = []
     for (const [index, task] of tasks.entries()) {
       const step = index + 1
       const result = await removeBackgroundOnDevice(task.source, ({ asset, percent }) => {
@@ -185,7 +186,10 @@ aiButton.addEventListener('click', async () => {
       if (currentSource !== task.source) {
         throw new Error(`${task.kind}が処理中に変更されました。もう一度実行してください。`)
       }
-      if (task.kind === 'ベース画像') {
+      const alpha = await inspectImageAlpha(result)
+      if (!isUsableCutout(alpha)) {
+        warnings.push(`${task.kind}は切り抜き結果が空または不透明だったため元画像を保持しました`)
+      } else if (task.kind === 'ベース画像') {
         if (!editor.getSnapshot().hasOverlayImage) await editor.loadSampleOverlay()
         await editor.loadForegroundBlob(result)
       } else {
@@ -199,9 +203,13 @@ aiButton.addEventListener('click', async () => {
     aiProgress.value = 100
     aiProgressOutput.value = '100%'
     aiProgressLabel.textContent = `${tasks.length}/${tasks.length} 背景除去と合成が完了しました`
-    setStatus(tasks.length === 2
-      ? 'ベース画像と隠しレイヤーの背景除去が完了し、合成しました'
-      : `${tasks[0].kind}の背景除去が完了し、合成しました`)
+    if (warnings.length > 0) {
+      setStatus(`AI処理は完了しました。${warnings.join('。')}。隠しレイヤーは長押しで確認できます`)
+    } else {
+      setStatus(tasks.length === 2
+        ? 'ベース画像と隠しレイヤーの背景除去が完了し、合成しました。長押しで隠しレイヤーを確認できます'
+        : `${tasks[0].kind}の背景除去が完了し、合成しました。長押しで確認できます`)
+    }
   } catch (error) {
     setStatus(error instanceof Error ? `AI切り抜きに失敗しました: ${error.message}` : 'AI切り抜きに失敗しました。', true)
   } finally {

@@ -1,0 +1,4 @@
+step 0 action: Firefox unavailable (browser.newPage: Cannot read properties of undefined (reading '_page')); used Chromium fallback
+step 1 action: loaded self-authored green-background purple-star hidden layer and forced visible preview
+step 2 action: ran current overlay AI removal; status=隠しレイヤーの背景除去が完了し、合成しました; canvasStats={"colored":50914,"total":960000}
+FINAL_RESPONSE: regression baseline captured without upload or external post

@@ -1,0 +1,7 @@
+step 0 action: Firefox unavailable (browser.newPage: Cannot read properties of undefined (reading '_page')); used Chromium fallback
+step 1 action: selected both self-authored fixtures; labels=["選択: desired-base.png","選択: desired-hidden-green-star.png"]
+step 2 action: one click completed the two-stage ONNX flow; status=ベース画像と隠しレイヤーの背景除去が完了し、合成しました。長押しで隠しレイヤーを確認できます
+step 3 action: hidden layer is concealed normally and visible while held; purplePixels=0->533
+step 4 action: rendered white/black X previews with transparent pixels; alpha={"transparent":305,"total":262144}
+step 5 action: saved and inspected PNG8; png={"colorType":3,"chunks":["IHDR","PLTE","tRNS","IDAT","IEND"],"bytes":4453}
+FINAL_RESPONSE: desired two-image flow passed end to end; no upload or external post performed

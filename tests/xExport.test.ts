@@ -66,9 +66,9 @@ describe('X transparency effect', () => {
 
   it('produces binary alpha values in the affected area', () => {
     const composite = imageData(4, 4, () => [80, 100, 120, 255])
-    const overlay = imageData(4, 4, () => [0, 0, 0, 255])
+    const background = imageData(4, 4, () => [0, 0, 0, 255])
 
-    const result = applyXTransparencyEffect(composite, overlay, undefined, {
+    const result = applyXTransparencyEffect(composite, background, undefined, {
       brightness: 1,
       transparentRatio: 0.5,
     })
@@ -81,9 +81,9 @@ describe('X transparency effect', () => {
 
   it('uses the deterministic 4x4 Bayer pattern for a 50% transparent ratio', () => {
     const composite = imageData(4, 4, () => [40, 50, 60, 255])
-    const overlay = imageData(4, 4, () => [0, 0, 0, 255])
+    const background = imageData(4, 4, () => [0, 0, 0, 255])
 
-    const result = applyXTransparencyEffect(composite, overlay, undefined, {
+    const result = applyXTransparencyEffect(composite, background, undefined, {
       brightness: 1,
       transparentRatio: 0.5,
     })
@@ -103,10 +103,10 @@ describe('X transparency effect', () => {
     const composite = imageData(2, 1, (x) => x === 0
       ? [100, 120, 140, 255]
       : [80, 100, 120, 255])
-    const overlay = imageData(2, 1, () => [0, 0, 0, 255])
+    const background = imageData(2, 1, () => [0, 0, 0, 255])
     const foreground = imageData(2, 1, (x) => [0, 0, 0, x === 0 ? 255 : 0])
 
-    const result = applyXTransparencyEffect(composite, overlay, foreground, {
+    const result = applyXTransparencyEffect(composite, background, foreground, {
       brightness: 2,
       transparentRatio: 1,
     })
@@ -115,7 +115,7 @@ describe('X transparency effect', () => {
     expect(Array.from(result.data.slice(4, 8))).toEqual([160, 200, 240, 0])
   })
 
-  it('rejects overlay and foreground masks with mismatched dimensions', () => {
+  it('rejects background and foreground masks with mismatched dimensions', () => {
     const composite = imageData(2, 2, () => [0, 0, 0, 255])
     const wrongSize = imageData(1, 1, () => [0, 0, 0, 255])
 

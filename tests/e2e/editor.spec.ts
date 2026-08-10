@@ -36,7 +36,7 @@ test('sample loading enables preview controls and hides the empty state', async 
   expect(canvasSize).toEqual({ width: 1200, height: 1200 })
 })
 
-test('the base file enables ONNX while the hidden layer stays outside ONNX processing', async ({ page }) => {
+test('the completed image enables ONNX subject-mask processing', async ({ page }) => {
   await page.getByTestId('base-image-input').setInputFiles({
     name: 'self-authored.png',
     mimeType: 'image/png',
@@ -51,24 +51,13 @@ test('the base file enables ONNX while the hidden layer stays outside ONNX proce
   await expect(page.getByTestId('ai-cutout-button')).toBeEnabled()
   await expect(page.locator('#ai-progress-wrap')).toBeHidden()
 
-  await page.getByTestId('overlay-image-input').setInputFiles({
-    name: 'hidden-layer.png',
-    mimeType: 'image/png',
-    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'),
-  })
-  await expect(page.locator('#overlay-image-help')).toHaveText('選択: hidden-layer.png')
-  await expect(page.getByTestId('overlay-image-dropzone')).toHaveClass(/is-selected/)
-  await expect(page.getByTestId('ai-cutout-button')).toHaveText(/被写体を切り抜いて合成/)
+  await expect(page.getByTestId('overlay-image-input')).toHaveCount(0)
+  await expect(page.getByTestId('ai-cutout-button')).toHaveText(/被写体を自動認識/)
   await expect(page.getByTestId('ai-cutout-button')).toBeEnabled()
 })
 
 test('range controls update their displayed values', async ({ page }) => {
   const adjustments = [
-    ['position-x', '24', '#position-x-output', '24%'],
-    ['position-y', '81', '#position-y-output', '81%'],
-    ['layer-size', '145', '#layer-size-output', '145%'],
-    ['layer-rotation', '-32', '#layer-rotation-output', '-32°'],
-    ['layer-opacity', '43', '#layer-opacity-output', '43%'],
     ['reveal-strength', '67', '#reveal-strength-output', '67%'],
   ] as const
 
@@ -110,7 +99,7 @@ test('PNG save downloads the rendered image', async ({ page }) => {
   const download = await downloadPromise
 
   expect(download.suggestedFilename()).toMatch(/^kakushie-\d{4}-\d{2}-\d{2}\.png$/)
-  await expect(page.locator('#status-message')).toHaveText('隠しレイヤーを含む完成PNGを保存しました')
+  await expect(page.locator('#status-message')).toHaveText('元画像全体の完成PNGを保存しました')
   await expect(page.getByTestId('save-png-button')).toBeEnabled()
 })
 
@@ -121,10 +110,10 @@ test.describe('mobile viewport', () => {
     await expect(page.getByTestId('load-sample-button')).toBeVisible()
     await loadSample(page)
 
-    const sizeRange = page.getByTestId('layer-size')
-    await sizeRange.scrollIntoViewIfNeeded()
-    await sizeRange.fill('115')
-    await expect(page.locator('#layer-size-output')).toHaveText('115%')
+    const strengthRange = page.getByTestId('reveal-strength')
+    await strengthRange.scrollIntoViewIfNeeded()
+    await strengthRange.fill('85')
+    await expect(page.locator('#reveal-strength-output')).toHaveText('85%')
 
     await page.locator('#backdrop-dark').check()
     await expect(page.getByTestId('canvas-wrap')).toHaveClass(/backdrop-dark/)

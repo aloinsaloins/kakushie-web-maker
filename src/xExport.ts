@@ -17,11 +17,11 @@ const clamp = (value: number, min: number, max: number): number =>
 
 export const applyXTransparencyEffect = (
   composite: ImageData,
-  overlayMask: ImageData,
+  backgroundMask: ImageData,
   foregroundMask?: ImageData,
   options: XEffectOptions = {},
 ): ImageData => {
-  if (composite.width !== overlayMask.width || composite.height !== overlayMask.height) {
+  if (composite.width !== backgroundMask.width || composite.height !== backgroundMask.height) {
     throw new RangeError('Composite and mask dimensions must match.')
   }
   if (foregroundMask && (
@@ -38,7 +38,7 @@ export const applyXTransparencyEffect = (
     for (let x = 0; x < composite.width; x += 1) {
       const offset = (y * composite.width + x) * 4
       const foregroundAlpha = foregroundMask?.data[offset + 3] ?? 0
-      const maskStrength = (overlayMask.data[offset + 3] / 255) * (1 - foregroundAlpha / 255)
+      const maskStrength = (backgroundMask.data[offset + 3] / 255) * (1 - foregroundAlpha / 255)
       if (maskStrength <= 0) continue
 
       const boost = 1 + (brightness - 1) * maskStrength

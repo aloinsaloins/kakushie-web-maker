@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { CanvasEditor } from '../src/editor'
-import { DEFAULT_TRANSFORM } from '../src/types'
 
 interface ContextRecorder {
   clearRect: ReturnType<typeof vi.fn>
@@ -83,41 +82,12 @@ describe('CanvasEditor', () => {
 
     expect(canvas.width).toBe(1200)
     expect(canvas.height).toBe(1200)
-    expect(canvas.style.touchAction).toBe('none')
     expect(editor.getSnapshot()).toEqual({
-      transform: DEFAULT_TRANSFORM,
       revealStrength: 1,
       backdrop: 'light',
       revealing: false,
       hasBaseImage: false,
-      hasOverlayImage: false,
       hasForegroundImage: false,
-    })
-
-    const snapshot = editor.getSnapshot()
-    snapshot.transform.x = 0
-    expect(editor.getSnapshot().transform.x).toBe(DEFAULT_TRANSFORM.x)
-  })
-
-  it('clamps transform values and normalises rotation', () => {
-    const { canvas } = makeCanvas()
-    const editor = new CanvasEditor(canvas)
-
-    editor.setTransform({ x: -10, y: 10, scale: 0, rotation: 540, opacity: 2 })
-
-    expect(editor.getSnapshot().transform).toEqual({
-      x: -1,
-      y: 2,
-      scale: 0.02,
-      rotation: -180,
-      opacity: 1,
-    })
-
-    editor.setTransform({ rotation: -181, opacity: -1, scale: 8 })
-    expect(editor.getSnapshot().transform).toMatchObject({
-      rotation: 179,
-      opacity: 0,
-      scale: 5,
     })
   })
 
@@ -136,25 +106,10 @@ describe('CanvasEditor', () => {
     expect(context.fillRect.mock.calls.length).toBeGreaterThan(2)
   })
 
-  it('uses reveal mode to switch the overlay from hidden to visible', async () => {
-    const { canvas, context } = makeCanvas()
-    const editor = new CanvasEditor(canvas)
-    await editor.loadOverlayFile(new File(['overlay'], 'overlay.png', { type: 'image/png' }))
-
-    editor.setRevealStrength(0.75)
-    editor.setTransform({ opacity: 0.8 })
-    expect(context.globalAlpha).toBeCloseTo(0.2)
-
-    editor.setRevealing(true)
-    expect(editor.getSnapshot().revealing).toBe(true)
-    expect(context.globalAlpha).toBeCloseTo(0.8)
-  })
-
   it('resets all editable state to defaults and emits the new snapshot', () => {
     const { canvas } = makeCanvas()
     const onChange = vi.fn()
     const editor = new CanvasEditor(canvas, { onChange })
-    editor.setTransform({ x: 1.5, rotation: 72, opacity: 0.1 })
     editor.setRevealStrength(0.25)
     editor.setBackdrop('checker')
     editor.setRevealing(true)
@@ -162,7 +117,6 @@ describe('CanvasEditor', () => {
     editor.reset()
 
     expect(editor.getSnapshot()).toMatchObject({
-      transform: DEFAULT_TRANSFORM,
       revealStrength: 1,
       backdrop: 'light',
       revealing: false,
@@ -196,101 +150,30 @@ describe('CanvasEditor', () => {
     expect(blob.type).toBe('image/png')
   })
 
-  it('draws the AI cutout in front of the reveal layer', async () => {
+  it('shows the ONNX foreground normally and the complete source while revealing', async () => {
     const { canvas, context } = makeCanvas()
     vi.stubGlobal('createImageBitmap', vi.fn(async (blob: Blob) => ({
       width: 640,
       height: 480,
-      label: blob instanceof File ? blob.name : 'foreground.png',
+      label: blob instanceof File ? blob.name : 'subject-cutout.png',
     })))
     const editor = new CanvasEditor(canvas)
 
-    await editor.loadBaseFile(new File(['base'], 'base.png', { type: 'image/png' }))
-    await editor.loadOverlayFile(new File(['wing'], 'wing.png', { type: 'image/png' }))
+    await editor.loadBaseFile(new File(['base'], 'complete-image.png', { type: 'image/png' }))
     await editor.loadForegroundBlob(new Blob(['cutout'], { type: 'image/png' }))
-    editor.setRevealing(true)
     context.drawImage.mockClear()
     editor.render()
-
     expect(editor.getSnapshot().hasForegroundImage).toBe(true)
     expect(context.drawImage.mock.calls.map(([image]) => (image as { label: string }).label)).toEqual([
-      'base.png',
-      'wing.png',
-      'foreground.png',
+      'subject-cutout.png',
     ])
-  })
 
-  it('draws the hidden layer above the cutout only during front inspection', async () => {
-    const { canvas, context } = makeCanvas()
-    vi.stubGlobal('createImageBitmap', vi.fn(async (blob: Blob) => ({
-      width: 640,
-      height: 480,
-      label: blob instanceof File ? blob.name : 'foreground.png',
-    })))
-    const editor = new CanvasEditor(canvas)
-
-    await editor.loadBaseFile(new File(['base'], 'base.png', { type: 'image/png' }))
-    await editor.loadOverlayFile(new File(['wing'], 'wing.png', { type: 'image/png' }))
-    await editor.loadForegroundBlob(new Blob(['cutout'], { type: 'image/png' }))
-    editor.setRevealing(true, true)
+    editor.setRevealing(true)
     context.drawImage.mockClear()
     editor.render()
-
     expect(context.drawImage.mock.calls.map(([image]) => (image as { label: string }).label)).toEqual([
-      'base.png',
-      'foreground.png',
-      'wing.png',
+      'complete-image.png',
     ])
-  })
-
-  it('accepts a processed transparent Blob as the hidden layer', async () => {
-    const { canvas } = makeCanvas()
-    const editor = new CanvasEditor(canvas)
-
-    await editor.loadOverlayBlob(new Blob(['transparent overlay'], { type: 'image/png' }))
-
-    expect(editor.getSnapshot().hasOverlayImage).toBe(true)
-  })
-
-  it('draws the processed hidden layer with reveal alpha after both images are cut out', async () => {
-    const { canvas, context } = makeCanvas()
-    vi.stubGlobal('createImageBitmap', vi.fn(async (blob: Blob) => ({
-      width: 640,
-      height: 480,
-      label: blob instanceof File ? blob.name : 'blob.png',
-    })))
-    const editor = new CanvasEditor(canvas)
-
-    await editor.loadBaseFile(new File(['base'], 'base-original.png', { type: 'image/png' }))
-    await editor.loadOverlayFile(new File(['overlay'], 'overlay-original.png', { type: 'image/png' }))
-    await editor.loadForegroundBlob(new File(['cutout'], 'base-cutout.png', { type: 'image/png' }))
-    await editor.loadOverlayBlob(new File(['cutout'], 'overlay-cutout.png', { type: 'image/png' }))
-
-    const draws: Array<{ alpha: number; label: string }> = []
-    context.drawImage.mockImplementation((image: { label: string }) => {
-      draws.push({ alpha: context.globalAlpha, label: image.label })
-    })
-    editor.setRevealing(true)
-    draws.length = 0
-    editor.render()
-
-    expect(editor.getSnapshot()).toMatchObject({
-      hasBaseImage: true,
-      hasOverlayImage: true,
-      hasForegroundImage: true,
-      revealing: true,
-    })
-    expect(draws.map(({ label }) => label)).toEqual([
-      'base-original.png',
-      'overlay-cutout.png',
-      'base-cutout.png',
-    ])
-    expect(draws.find(({ label }) => label === 'overlay-cutout.png')?.alpha).toBeCloseTo(0.72)
-
-    editor.setRevealing(false)
-    draws.length = 0
-    editor.render()
-    expect(draws.find(({ label }) => label === 'overlay-cutout.png')?.alpha).toBe(0)
   })
 
   it('rejects PNG export when the browser returns no Blob', async () => {

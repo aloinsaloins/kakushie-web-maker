@@ -26,10 +26,10 @@
 
     <main class="app-shell">
       <section class="intro" aria-labelledby="page-title">
-        <p class="eyebrow">2枚を重ねて、もうひとつの見え方へ</p>
+        <p class="eyebrow">1枚から、もうひとつの見え方へ</p>
         <h1 id="page-title">画像の中に、<br /><em>そっと景色を隠す。</em></h1>
         <p class="intro-copy">
-          ベース画像と隠しレイヤーを読み込み、長押し時の見え方を手元で確かめながら調整できます。
+          隠したい内容を含む完成画像を読み込み、ONNXが被写体を自動認識。長押し前後の見え方を確認できます。
         </p>
       </section>
 
@@ -47,8 +47,8 @@
             <label class="upload-card" id="base-image-card" for="base-image-input" data-testid="base-image-dropzone">
               <span class="upload-icon" aria-hidden="true">＋</span>
               <span class="upload-copy">
-                <strong>ベース画像</strong>
-                <small id="base-image-help" aria-live="polite">JPG / PNG / WebP</small>
+                <strong>完成画像</strong>
+                <small id="base-image-help" aria-live="polite">隠したい内容を含む JPG / PNG / WebP</small>
               </span>
               <span class="upload-action">選択</span>
             </label>
@@ -59,23 +59,6 @@
               type="file"
               accept="image/png,image/jpeg,image/webp"
               aria-describedby="base-image-help"
-            />
-
-            <label class="upload-card" id="overlay-image-card" for="overlay-image-input" data-testid="overlay-image-dropzone">
-              <span class="upload-icon upload-icon--layer" aria-hidden="true">＋</span>
-              <span class="upload-copy">
-                <strong>隠しレイヤー</strong>
-                <small id="overlay-image-help" aria-live="polite">透過PNGがおすすめ</small>
-              </span>
-              <span class="upload-action">選択</span>
-            </label>
-            <input
-              class="visually-hidden"
-              id="overlay-image-input"
-              data-testid="overlay-image-input"
-              type="file"
-              accept="image/png,image/jpeg,image/webp"
-              aria-describedby="overlay-image-help"
             />
             <p class="file-path-note">選択後にファイル名を表示します。ブラウザの保護仕様により、端末内のフルパスは取得・表示されません。</p>
           </div>
@@ -88,8 +71,8 @@
             <div class="ai-cutout-heading">
               <span class="ai-chip">ONNX</span>
               <div>
-                <strong id="ai-cutout-title">AIで人物・ペットを切り抜く</strong>
-                <small>ONNXはベース被写体だけに使用</small>
+                <strong id="ai-cutout-title">AIで被写体マスクを作る</strong>
+                <small>人物・ペットをタップ前から表示</small>
               </div>
             </div>
             <button
@@ -99,13 +82,13 @@
               type="button"
               disabled
             >
-              <span aria-hidden="true">✂</span> 被写体を切り抜いて合成
+              <span aria-hidden="true">✂</span> 被写体を自動認識
             </button>
             <div class="ai-progress" id="ai-progress-wrap" hidden>
               <div><span id="ai-progress-label">モデルを準備しています</span><output id="ai-progress-output">0%</output></div>
               <progress id="ai-progress" data-testid="ai-progress" max="100" value="0">0%</progress>
             </div>
-            <p>隠しレイヤーは透過PNGをそのまま使用し、緑背景だけ自動で透過します。画像は送信されません。初回のみ高品質ONNXモデル／WASM（約80MB）を取得します。</p>
+            <p>元画像全体は長押し時に表示されます。画像は送信されません。初回のみ高品質ONNXモデル／WASM（約80MB）を取得します。</p>
           </div>
 
           <div class="panel-divider" aria-hidden="true"></div>
@@ -114,49 +97,14 @@
             <span class="step-number">02</span>
             <div>
               <p class="section-kicker">調整</p>
-              <h2>重なりを整える</h2>
+              <h2>隠し方を整える</h2>
             </div>
           </div>
 
           <div class="range-controls">
-            <div class="range-field">
-              <div class="range-label">
-                <label for="position-x">横位置</label>
-                <output id="position-x-output" for="position-x">50%</output>
-              </div>
-              <input id="position-x" data-testid="position-x" type="range" min="0" max="100" value="50" />
-            </div>
-            <div class="range-field">
-              <div class="range-label">
-                <label for="position-y">縦位置</label>
-                <output id="position-y-output" for="position-y">50%</output>
-              </div>
-              <input id="position-y" data-testid="position-y" type="range" min="0" max="100" value="50" />
-            </div>
-            <div class="range-field">
-              <div class="range-label">
-                <label for="layer-size">サイズ</label>
-                <output id="layer-size-output" for="layer-size">70%</output>
-              </div>
-              <input id="layer-size" data-testid="layer-size" type="range" min="10" max="200" value="70" />
-            </div>
-            <div class="range-field">
-              <div class="range-label">
-                <label for="layer-rotation">回転</label>
-                <output id="layer-rotation-output" for="layer-rotation">0°</output>
-              </div>
-              <input id="layer-rotation" data-testid="layer-rotation" type="range" min="-180" max="180" value="0" />
-            </div>
-            <div class="range-field">
-              <div class="range-label">
-                <label for="layer-opacity">透明度</label>
-                <output id="layer-opacity-output" for="layer-opacity">72%</output>
-              </div>
-              <input id="layer-opacity" data-testid="layer-opacity" type="range" min="0" max="100" value="72" />
-            </div>
             <div class="range-field range-field--accent">
               <div class="range-label">
-                <label for="reveal-strength">表示強度</label>
+                <label for="reveal-strength">背景を隠す強さ</label>
                 <output id="reveal-strength-output" for="reveal-strength">100%</output>
               </div>
               <input id="reveal-strength" data-testid="reveal-strength" type="range" min="0" max="100" value="100" />
@@ -197,7 +145,7 @@
               width="1200"
               height="800"
               tabindex="0"
-              aria-label="画像合成プレビュー。隠しレイヤーをドラッグして移動できます"
+              aria-label="ONNX被写体マスクと元画像全体のプレビュー"
             ></canvas>
             <div class="empty-state" id="empty-state" aria-hidden="true">
               <span class="empty-state-art"><i></i><i></i></span>
@@ -215,9 +163,9 @@
               aria-describedby="hold-preview-help"
             >
               <span class="hold-ring" aria-hidden="true"><i></i></span>
-              <span><strong>押している間だけ表示</strong><small id="hold-preview-help">確認中は隠しレイヤーを前面表示</small></span>
+              <span><strong>押している間だけ全体表示</strong><small id="hold-preview-help">タップ後の元画像を確認</small></span>
             </button>
-            <p class="canvas-hint"><span aria-hidden="true">↗</span> レイヤーはキャンバス上でも移動できます</p>
+            <p class="canvas-hint"><span aria-hidden="true">↗</span> 通常時は被写体、長押し中は元画像全体を表示します</p>
           </div>
 
           <section class="x-export" aria-labelledby="x-export-title">
@@ -235,7 +183,7 @@
               </label>
             </div>
             <p class="x-export-copy">
-              隠しレイヤー部分を2値透明に変換します。下の白／黒背景で差が出れば、投稿前のローカル確認は成功です。
+              ONNXが抽出した被写体以外を2値透明に変換します。下の白／黒背景で差が出れば、投稿前のローカル確認は成功です。
             </p>
             <div class="x-preview-grid" id="x-preview-grid" hidden>
               <figure class="x-preview x-preview--light">

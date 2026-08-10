@@ -1,10 +1,5 @@
 import { SAMPLE_ASSETS } from './sampleAssets'
-import {
-  DEFAULT_TRANSFORM,
-  type Backdrop,
-  type EditorSnapshot,
-  type LayerTransform,
-} from './types'
+import { type Backdrop, type EditorSnapshot } from './types'
 import { applyXTransparencyEffect, encodePng8, type XExportFormat } from './xExport'
 
 export interface CanvasEditorOptions {
@@ -17,24 +12,17 @@ type LoadedImage = CanvasImageSource & { width: number; height: number }
 const clamp = (value: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, value))
 
-const copyTransform = (value: LayerTransform): LayerTransform => ({ ...value })
-
 export class CanvasEditor {
   readonly canvas: HTMLCanvasElement
 
   private readonly context: CanvasRenderingContext2D
   private readonly maxDimension: number
   private onChange?: (snapshot: EditorSnapshot) => void
-  private transform: LayerTransform = copyTransform(DEFAULT_TRANSFORM)
   private revealStrength = 1
   private backdrop: Backdrop = 'light'
   private revealing = false
-  private inspectingOverlay = false
   private baseImage: LoadedImage | null = null
-  private overlayImage: LoadedImage | null = null
   private foregroundImage: LoadedImage | null = null
-  private activePointerId: number | null = null
-  private dragOffset = { x: 0, y: 0 }
 
   constructor(canvas: HTMLCanvasElement, options: CanvasEditorOptions = {}) {
     const context = canvas.getContext('2d')
@@ -49,22 +37,15 @@ export class CanvasEditor {
       canvas.width = 1200
       canvas.height = 1200
     }
-    canvas.style.touchAction = 'none'
-    canvas.addEventListener('pointerdown', this.handlePointerDown)
-    canvas.addEventListener('pointermove', this.handlePointerMove)
-    canvas.addEventListener('pointerup', this.handlePointerUp)
-    canvas.addEventListener('pointercancel', this.handlePointerUp)
     this.render()
   }
 
   getSnapshot(): EditorSnapshot {
     return {
-      transform: copyTransform(this.transform),
       revealStrength: this.revealStrength,
       backdrop: this.backdrop,
       revealing: this.revealing,
       hasBaseImage: this.baseImage !== null,
-      hasOverlayImage: this.overlayImage !== null,
       hasForegroundImage: this.foregroundImage !== null,
     }
   }
@@ -83,27 +64,9 @@ export class CanvasEditor {
     this.commit()
   }
 
-  async loadOverlayFile(file: File): Promise<void> {
-    this.assertImageFile(file)
-    await this.loadOverlayBlob(file)
-  }
-
-  async loadOverlayBlob(blob: Blob): Promise<void> {
-    if (blob.type && !blob.type.startsWith('image/')) throw new TypeError('Please select an image file.')
-    const image = await this.decodeFile(blob)
-    this.replaceImage('overlay', image)
-    this.commit()
-  }
-
   async loadForegroundBlob(blob: Blob): Promise<void> {
     const image = await this.decodeFile(blob)
     this.replaceImage('foreground', image)
-    this.commit()
-  }
-
-  async loadSampleOverlay(): Promise<void> {
-    const overlay = await this.decodeUrl(SAMPLE_ASSETS.overlay)
-    this.replaceImage('overlay', overlay)
     this.commit()
   }
 
@@ -113,26 +76,13 @@ export class CanvasEditor {
   }
 
   async loadSample(): Promise<void> {
-    const [base, overlay] = await Promise.all([
+    const [base, foreground] = await Promise.all([
       this.decodeUrl(SAMPLE_ASSETS.base),
-      this.decodeUrl(SAMPLE_ASSETS.overlay),
+      this.decodeUrl(SAMPLE_ASSETS.foreground),
     ])
     this.replaceImage('base', base)
-    this.replaceImage('overlay', overlay)
-    this.replaceImage('foreground', null)
+    this.replaceImage('foreground', foreground)
     this.resizeForBase(base)
-    this.transform = copyTransform(DEFAULT_TRANSFORM)
-    this.commit()
-  }
-
-  setTransform(update: Partial<LayerTransform>): void {
-    this.transform = {
-      x: clamp(update.x ?? this.transform.x, -1, 2),
-      y: clamp(update.y ?? this.transform.y, -1, 2),
-      scale: clamp(update.scale ?? this.transform.scale, 0.02, 5),
-      rotation: this.normaliseRotation(update.rotation ?? this.transform.rotation),
-      opacity: clamp(update.opacity ?? this.transform.opacity, 0, 1),
-    }
     this.commit()
   }
 
@@ -146,11 +96,9 @@ export class CanvasEditor {
     this.commit()
   }
 
-  setRevealing(value: boolean, bringOverlayToFront = false): void {
-    const inspectingOverlay = value && bringOverlayToFront
-    if (this.revealing === value && this.inspectingOverlay === inspectingOverlay) return
+  setRevealing(value: boolean): void {
+    if (this.revealing === value) return
     this.revealing = value
-    this.inspectingOverlay = inspectingOverlay
     this.commit()
   }
 
@@ -159,23 +107,27 @@ export class CanvasEditor {
     ctx.save()
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     this.drawBackdrop(ctx)
-    if (this.baseImage) {
+    if (this.foregroundImage) {
+      if (this.revealing && this.baseImage) {
+        ctx.drawImage(this.baseImage, 0, 0, canvas.width, canvas.height)
+      } else {
+        if (this.baseImage && this.revealStrength < 1) {
+          ctx.globalAlpha = 1 - this.revealStrength
+          ctx.drawImage(this.baseImage, 0, 0, canvas.width, canvas.height)
+          ctx.globalAlpha = 1
+        }
+        ctx.drawImage(this.foregroundImage, 0, 0, canvas.width, canvas.height)
+      }
+    } else if (this.baseImage) {
       ctx.drawImage(this.baseImage, 0, 0, canvas.width, canvas.height)
     }
-    if (this.overlayImage && !this.inspectingOverlay) this.drawOverlay(ctx, this.overlayImage)
-    if (this.foregroundImage) {
-      ctx.drawImage(this.foregroundImage, 0, 0, canvas.width, canvas.height)
-    }
-    if (this.overlayImage && this.inspectingOverlay) this.drawOverlay(ctx, this.overlayImage)
     ctx.restore()
   }
 
   reset(): void {
-    this.transform = copyTransform(DEFAULT_TRANSFORM)
     this.revealStrength = 1
     this.backdrop = 'light'
     this.revealing = false
-    this.inspectingOverlay = false
     this.commit()
   }
 
@@ -201,32 +153,31 @@ export class CanvasEditor {
 
   createXEffectImageData(): ImageData {
     if (!this.baseImage) throw new Error('先にベース画像を読み込んでください。')
-    if (!this.overlayImage) throw new Error('先に隠しレイヤーを読み込んでください。')
+    if (!this.foregroundImage) throw new Error('先にONNXで被写体を切り抜いてください。')
 
     const composite = this.makeOffscreenCanvas()
     const compositeContext = composite.getContext('2d')
-    const overlayMask = this.makeOffscreenCanvas()
-    const overlayMaskContext = overlayMask.getContext('2d')
-    if (!compositeContext || !overlayMaskContext) throw new Error('X向け画像を作成できませんでした。')
+    const backgroundMask = this.makeOffscreenCanvas()
+    const backgroundMaskContext = backgroundMask.getContext('2d')
+    if (!compositeContext || !backgroundMaskContext) throw new Error('X向け画像を作成できませんでした。')
 
     compositeContext.drawImage(this.baseImage, 0, 0, composite.width, composite.height)
-    this.drawOverlay(compositeContext, this.overlayImage, true)
-    if (this.foregroundImage) {
-      compositeContext.drawImage(this.foregroundImage, 0, 0, composite.width, composite.height)
-    }
-
-    this.drawOverlay(overlayMaskContext, this.overlayImage, true, 1)
-    const foregroundMask = this.foregroundImage ? this.makeOffscreenCanvas() : undefined
-    if (foregroundMask && this.foregroundImage) {
-      const foregroundContext = foregroundMask.getContext('2d')
-      if (!foregroundContext) throw new Error('前景マスクを作成できませんでした。')
-      foregroundContext.drawImage(this.foregroundImage, 0, 0, foregroundMask.width, foregroundMask.height)
-    }
+    backgroundMaskContext.globalAlpha = this.revealStrength
+    backgroundMaskContext.fillStyle = '#ffffff'
+    backgroundMaskContext.fillRect(0, 0, backgroundMask.width, backgroundMask.height)
+    backgroundMaskContext.globalAlpha = 1
+    backgroundMaskContext.globalCompositeOperation = 'destination-out'
+    backgroundMaskContext.drawImage(this.foregroundImage, 0, 0, backgroundMask.width, backgroundMask.height)
+    backgroundMaskContext.globalCompositeOperation = 'source-over'
+    const foregroundMask = this.makeOffscreenCanvas()
+    const foregroundContext = foregroundMask.getContext('2d')
+    if (!foregroundContext) throw new Error('前景マスクを作成できませんでした。')
+    foregroundContext.drawImage(this.foregroundImage, 0, 0, foregroundMask.width, foregroundMask.height)
 
     return applyXTransparencyEffect(
       compositeContext.getImageData(0, 0, composite.width, composite.height),
-      overlayMaskContext.getImageData(0, 0, overlayMask.width, overlayMask.height),
-      foregroundMask?.getContext('2d')?.getImageData(0, 0, foregroundMask.width, foregroundMask.height),
+      backgroundMaskContext.getImageData(0, 0, backgroundMask.width, backgroundMask.height),
+      foregroundContext.getImageData(0, 0, foregroundMask.width, foregroundMask.height),
     )
   }
 
@@ -246,12 +197,7 @@ export class CanvasEditor {
   }
 
   destroy(): void {
-    this.canvas.removeEventListener('pointerdown', this.handlePointerDown)
-    this.canvas.removeEventListener('pointermove', this.handlePointerMove)
-    this.canvas.removeEventListener('pointerup', this.handlePointerUp)
-    this.canvas.removeEventListener('pointercancel', this.handlePointerUp)
     this.closeImage(this.baseImage)
-    this.closeImage(this.overlayImage)
     this.closeImage(this.foregroundImage)
   }
 
@@ -276,25 +222,6 @@ export class CanvasEditor {
         ctx.fillRect(x, y, size, size)
       }
     }
-  }
-
-  private drawOverlay(
-    ctx: CanvasRenderingContext2D,
-    image: LoadedImage,
-    forceVisible = false,
-    opacity = this.transform.opacity,
-  ): void {
-    const canvasShortSide = Math.min(this.canvas.width, this.canvas.height)
-    const naturalShortSide = Math.min(image.width, image.height)
-    const scale = (canvasShortSide / naturalShortSide) * this.transform.scale
-    const visibleFactor = forceVisible || this.revealing ? 1 : 1 - this.revealStrength
-
-    ctx.save()
-    ctx.translate(this.transform.x * this.canvas.width, this.transform.y * this.canvas.height)
-    ctx.rotate((this.transform.rotation * Math.PI) / 180)
-    ctx.globalAlpha = opacity * visibleFactor
-    ctx.drawImage(image, (-image.width * scale) / 2, (-image.height * scale) / 2, image.width * scale, image.height * scale)
-    ctx.restore()
   }
 
   private makeOffscreenCanvas(): HTMLCanvasElement {
@@ -328,14 +255,9 @@ export class CanvasEditor {
     this.canvas.height = Math.max(1, Math.round(image.height * ratio))
   }
 
-  private replaceImage(kind: 'base' | 'overlay' | 'foreground', image: LoadedImage | null): void {
-    const previous = kind === 'base'
-      ? this.baseImage
-      : kind === 'overlay'
-        ? this.overlayImage
-        : this.foregroundImage
+  private replaceImage(kind: 'base' | 'foreground', image: LoadedImage | null): void {
+    const previous = kind === 'base' ? this.baseImage : this.foregroundImage
     if (kind === 'base') this.baseImage = image
-    else if (kind === 'overlay') this.overlayImage = image
     else this.foregroundImage = image
     this.closeImage(previous)
   }
@@ -367,45 +289,6 @@ export class CanvasEditor {
     })
   }
 
-  private normaliseRotation(value: number): number {
-    return ((value + 180) % 360 + 360) % 360 - 180
-  }
-
-  private pointerPosition(event: PointerEvent): { x: number; y: number } {
-    const rect = this.canvas.getBoundingClientRect()
-    return {
-      x: (event.clientX - rect.left) / Math.max(1, rect.width),
-      y: (event.clientY - rect.top) / Math.max(1, rect.height),
-    }
-  }
-
-  private readonly handlePointerDown = (event: PointerEvent): void => {
-    if (!this.overlayImage || event.button !== 0) return
-    const point = this.pointerPosition(event)
-    this.activePointerId = event.pointerId
-    this.dragOffset = {
-      x: point.x - this.transform.x,
-      y: point.y - this.transform.y,
-    }
-    this.canvas.setPointerCapture(event.pointerId)
-  }
-
-  private readonly handlePointerMove = (event: PointerEvent): void => {
-    if (this.activePointerId !== event.pointerId) return
-    const point = this.pointerPosition(event)
-    this.setTransform({
-      x: point.x - this.dragOffset.x,
-      y: point.y - this.dragOffset.y,
-    })
-  }
-
-  private readonly handlePointerUp = (event: PointerEvent): void => {
-    if (this.activePointerId !== event.pointerId) return
-    this.activePointerId = null
-    if (this.canvas.hasPointerCapture(event.pointerId)) {
-      this.canvas.releasePointerCapture(event.pointerId)
-    }
-  }
 }
 
-export type { Backdrop, EditorSnapshot, LayerTransform } from './types'
+export type { Backdrop, EditorSnapshot } from './types'

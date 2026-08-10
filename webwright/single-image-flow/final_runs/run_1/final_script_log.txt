@@ -1,0 +1,5 @@
+step 1 action: confirmed one completed-image input and no hidden-layer input
+step 2 action: loaded self-contained sample foreground mask; subject-only view visible
+step 3 action: hold switched subject-only to complete image and restored it on release; greenPixels=0->304599->0
+step 4 action: X white/black previews rendered from inverse ONNX foreground mask; transparentPixels=555036
+FINAL_RESPONSE: single-image ONNX mask flow passed; no external upload or post performed

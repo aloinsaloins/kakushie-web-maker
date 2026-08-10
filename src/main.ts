@@ -1,6 +1,5 @@
 import { CanvasEditor, type Backdrop, type EditorSnapshot } from './editor'
 import { inspectImageAlpha, isUsableCutout, removeBackgroundOnDevice } from './backgroundRemoval'
-import { removeGreenScreen } from './chromaKey'
 import type { XExportFormat } from './xExport'
 import './style.css'
 
@@ -22,11 +21,8 @@ const aiProgress = element<HTMLProgressElement>('ai-progress')
 const aiProgressLabel = element<HTMLSpanElement>('ai-progress-label')
 const aiProgressOutput = element<HTMLOutputElement>('ai-progress-output')
 const baseInput = element<HTMLInputElement>('base-image-input')
-const overlayInput = element<HTMLInputElement>('overlay-image-input')
 const baseImageCard = element<HTMLLabelElement>('base-image-card')
-const overlayImageCard = element<HTMLLabelElement>('overlay-image-card')
 const baseImageHelp = element<HTMLElement>('base-image-help')
-const overlayImageHelp = element<HTMLElement>('overlay-image-help')
 const xPreviewButton = element<HTMLButtonElement>('x-preview-button')
 const xSaveButton = element<HTMLButtonElement>('x-save-button')
 const xFormat = element<HTMLSelectElement>('x-export-format')
@@ -34,7 +30,6 @@ const xPreviewGrid = element<HTMLDivElement>('x-preview-grid')
 const xPreviewLight = element<HTMLCanvasElement>('x-preview-light')
 const xPreviewDark = element<HTMLCanvasElement>('x-preview-dark')
 let selectedBaseFile: File | null = null
-let selectedOverlayFile: File | null = null
 let aiBusy = false
 
 const showFileSelection = (
@@ -52,20 +47,10 @@ const showFileSelection = (
 }
 
 const ranges = {
-  x: element<HTMLInputElement>('position-x'),
-  y: element<HTMLInputElement>('position-y'),
-  scale: element<HTMLInputElement>('layer-size'),
-  rotation: element<HTMLInputElement>('layer-rotation'),
-  opacity: element<HTMLInputElement>('layer-opacity'),
   revealStrength: element<HTMLInputElement>('reveal-strength'),
 }
 
 const outputs = {
-  x: element<HTMLOutputElement>('position-x-output'),
-  y: element<HTMLOutputElement>('position-y-output'),
-  scale: element<HTMLOutputElement>('layer-size-output'),
-  rotation: element<HTMLOutputElement>('layer-rotation-output'),
-  opacity: element<HTMLOutputElement>('layer-opacity-output'),
   revealStrength: element<HTMLOutputElement>('reveal-strength-output'),
 }
 
@@ -76,29 +61,19 @@ const setStatus = (message: string, error = false): void => {
 
 const syncUi = (snapshot: EditorSnapshot): void => {
   const percent = (value: number): string => String(Math.round(value * 100))
-  ranges.x.value = percent(snapshot.transform.x)
-  ranges.y.value = percent(snapshot.transform.y)
-  ranges.scale.value = percent(snapshot.transform.scale)
-  ranges.rotation.value = String(Math.round(snapshot.transform.rotation))
-  ranges.opacity.value = percent(snapshot.transform.opacity)
   ranges.revealStrength.value = percent(snapshot.revealStrength)
-  outputs.x.value = `${ranges.x.value}%`
-  outputs.y.value = `${ranges.y.value}%`
-  outputs.scale.value = `${ranges.scale.value}%`
-  outputs.rotation.value = `${ranges.rotation.value}°`
-  outputs.opacity.value = `${ranges.opacity.value}%`
   outputs.revealStrength.value = `${ranges.revealStrength.value}%`
 
-  const hasContent = snapshot.hasBaseImage || snapshot.hasOverlayImage
+  const hasContent = snapshot.hasBaseImage
   emptyState.hidden = hasContent
   emptyState.setAttribute('aria-hidden', String(hasContent))
   saveButton.disabled = !snapshot.hasBaseImage
-  holdButton.disabled = !snapshot.hasOverlayImage
+  holdButton.disabled = !snapshot.hasForegroundImage
   holdButton.setAttribute('aria-pressed', String(snapshot.revealing))
   canvasWrap.classList.toggle('is-revealing', snapshot.revealing)
   const canProcessBase = selectedBaseFile !== null && snapshot.hasBaseImage
   aiButton.disabled = aiBusy || !canProcessBase
-  const canExportX = snapshot.hasBaseImage && snapshot.hasOverlayImage
+  const canExportX = snapshot.hasBaseImage && snapshot.hasForegroundImage
   xPreviewButton.disabled = !canExportX
   xSaveButton.disabled = !canExportX
 }
@@ -129,38 +104,11 @@ baseInput.addEventListener('change', (event) => {
   }
 })
 
-overlayInput.addEventListener('change', (event) => {
-  const file = (event.currentTarget as HTMLInputElement).files?.[0]
-  if (file) {
-    selectedOverlayFile = file
-    showFileSelection(overlayImageCard, overlayImageHelp, file.name, '透過PNGがおすすめ')
-    void (async () => {
-      try {
-        setStatus('隠しレイヤーを確認しています…')
-        const keyed = await removeGreenScreen(file)
-        if (selectedOverlayFile !== file) return
-        await editor.loadOverlayBlob(keyed ?? file)
-        setStatus(keyed
-          ? '隠しレイヤーの緑背景を自動で透過し、読み込みました'
-          : '隠しレイヤーを読み込みました。透過PNGはそのまま使用します')
-      } catch (error) {
-        setStatus(error instanceof Error ? error.message : '隠しレイヤーを読み込めませんでした。', true)
-      }
-    })()
-  } else {
-    selectedOverlayFile = null
-    showFileSelection(overlayImageCard, overlayImageHelp, null, '透過PNGがおすすめ')
-  }
-})
-
 element<HTMLButtonElement>('load-sample-button').addEventListener('click', () => {
   selectedBaseFile = null
-  selectedOverlayFile = null
   baseInput.value = ''
-  overlayInput.value = ''
-  showFileSelection(baseImageCard, baseImageHelp, '内蔵サンプル（ベース）', 'JPG / PNG / WebP')
-  showFileSelection(overlayImageCard, overlayImageHelp, '内蔵サンプル（隠しレイヤー）', '透過PNGがおすすめ')
-  void runImageTask(() => editor.loadSample(), 'サンプルを読み込みました。ボタンを押して翼を確認できます')
+  showFileSelection(baseImageCard, baseImageHelp, '内蔵サンプル（完成画像）', 'JPG / PNG / WebP')
+  void runImageTask(() => editor.loadSample(), 'サンプルを読み込みました。長押しで元画像全体を確認できます')
 })
 
 aiButton.addEventListener('click', async () => {
@@ -192,9 +140,8 @@ aiButton.addEventListener('click', async () => {
     if (!isUsableCutout(alpha)) {
       setStatus('AI切り抜き結果を利用できなかったため元画像を保持しました。別の写真をお試しください')
     } else {
-      if (!editor.getSnapshot().hasOverlayImage) await editor.loadSampleOverlay()
       await editor.loadForegroundBlob(result)
-      setStatus('ONNXで被写体を切り抜きました。長押しで背後の隠しレイヤーを確認できます')
+      setStatus('ONNXで被写体マスクを作成しました。長押しで元画像全体を確認できます')
     }
   } catch (error) {
     setStatus(error instanceof Error ? `AI切り抜きに失敗しました: ${error.message}` : 'AI切り抜きに失敗しました。', true)
@@ -205,11 +152,6 @@ aiButton.addEventListener('click', async () => {
   }
 })
 
-ranges.x.addEventListener('input', () => editor.setTransform({ x: Number(ranges.x.value) / 100 }))
-ranges.y.addEventListener('input', () => editor.setTransform({ y: Number(ranges.y.value) / 100 }))
-ranges.scale.addEventListener('input', () => editor.setTransform({ scale: Number(ranges.scale.value) / 100 }))
-ranges.rotation.addEventListener('input', () => editor.setTransform({ rotation: Number(ranges.rotation.value) }))
-ranges.opacity.addEventListener('input', () => editor.setTransform({ opacity: Number(ranges.opacity.value) / 100 }))
 ranges.revealStrength.addEventListener('input', () => editor.setRevealStrength(Number(ranges.revealStrength.value) / 100))
 
 document.querySelectorAll<HTMLInputElement>('input[name="backdrop"]').forEach((input) => {
@@ -222,7 +164,7 @@ document.querySelectorAll<HTMLInputElement>('input[name="backdrop"]').forEach((i
   })
 })
 
-const reveal = (): void => editor.setRevealing(true, true)
+const reveal = (): void => editor.setRevealing(true)
 const conceal = (): void => editor.setRevealing(false)
 holdButton.addEventListener('pointerdown', reveal)
 holdButton.addEventListener('pointerup', conceal)
@@ -256,7 +198,7 @@ saveButton.addEventListener('click', async () => {
     saveButton.disabled = true
     editor.setRevealing(true)
     await editor.downloadPng(`kakushie-${new Date().toISOString().slice(0, 10)}.png`)
-    setStatus('隠しレイヤーを含む完成PNGを保存しました')
+    setStatus('元画像全体の完成PNGを保存しました')
   } catch (error) {
     setStatus(error instanceof Error ? error.message : 'PNGを保存できませんでした。', true)
   } finally {
@@ -297,7 +239,7 @@ xSaveButton.addEventListener('click', async () => {
     setStatus(error instanceof Error ? error.message : 'X向けPNGを保存できませんでした。', true)
   } finally {
     const snapshot = editor.getSnapshot()
-    xSaveButton.disabled = !snapshot.hasBaseImage || !snapshot.hasOverlayImage
+    xSaveButton.disabled = !snapshot.hasBaseImage || !snapshot.hasForegroundImage
   }
 })
 

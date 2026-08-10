@@ -36,7 +36,7 @@ test('sample loading enables preview controls and hides the empty state', async 
   expect(canvasSize).toEqual({ width: 1200, height: 1200 })
 })
 
-test('base and hidden-layer files enable the combined ONNX background removal action', async ({ page }) => {
+test('the base file enables ONNX while the hidden layer stays outside ONNX processing', async ({ page }) => {
   await page.getByTestId('base-image-input').setInputFiles({
     name: 'self-authored.png',
     mimeType: 'image/png',
@@ -58,7 +58,7 @@ test('base and hidden-layer files enable the combined ONNX background removal ac
   })
   await expect(page.locator('#overlay-image-help')).toHaveText('選択: hidden-layer.png')
   await expect(page.getByTestId('overlay-image-dropzone')).toHaveClass(/is-selected/)
-  await expect(page.getByTestId('ai-cutout-button')).toHaveText(/両方の背景を除去して合成/)
+  await expect(page.getByTestId('ai-cutout-button')).toHaveText(/被写体を切り抜いて合成/)
   await expect(page.getByTestId('ai-cutout-button')).toBeEnabled()
 })
 

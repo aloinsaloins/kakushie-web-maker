@@ -1,0 +1,4 @@
+step 1 action: green hidden-layer background was removed locally while ONNX remained disabled
+step 2 action: base-only ONNX cutout completed with fp16 configuration; status=ONNXで被写体を切り抜きました。長押しで背後の隠しレイヤーを確認できます; modelUrls=[]
+step 3 action: chroma-keyed hidden star remained intact after base-only ONNX cutout; purplePixels=28950
+FINAL_RESPONSE: ONNX-subject/chroma-hidden architecture passed; no external upload or post performed

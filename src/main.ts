@@ -1,5 +1,6 @@
 import { CanvasEditor, type Backdrop, type EditorSnapshot } from './editor'
 import { inspectImageAlpha, isUsableCutout, removeBackgroundOnDevice } from './backgroundRemoval'
+import { removeGreenScreen } from './chromaKey'
 import type { XExportFormat } from './xExport'
 import './style.css'
 
@@ -96,8 +97,7 @@ const syncUi = (snapshot: EditorSnapshot): void => {
   holdButton.setAttribute('aria-pressed', String(snapshot.revealing))
   canvasWrap.classList.toggle('is-revealing', snapshot.revealing)
   const canProcessBase = selectedBaseFile !== null && snapshot.hasBaseImage
-  const canProcessOverlay = selectedOverlayFile !== null && snapshot.hasOverlayImage
-  aiButton.disabled = aiBusy || (!canProcessBase && !canProcessOverlay)
+  aiButton.disabled = aiBusy || !canProcessBase
   const canExportX = snapshot.hasBaseImage && snapshot.hasOverlayImage
   xPreviewButton.disabled = !canExportX
   xSaveButton.disabled = !canExportX
@@ -134,7 +134,19 @@ overlayInput.addEventListener('change', (event) => {
   if (file) {
     selectedOverlayFile = file
     showFileSelection(overlayImageCard, overlayImageHelp, file.name, '透過PNGがおすすめ')
-    void runImageTask(() => editor.loadOverlayFile(file), '隠しレイヤーを読み込みました')
+    void (async () => {
+      try {
+        setStatus('隠しレイヤーを確認しています…')
+        const keyed = await removeGreenScreen(file)
+        if (selectedOverlayFile !== file) return
+        await editor.loadOverlayBlob(keyed ?? file)
+        setStatus(keyed
+          ? '隠しレイヤーの緑背景を自動で透過し、読み込みました'
+          : '隠しレイヤーを読み込みました。透過PNGはそのまま使用します')
+      } catch (error) {
+        setStatus(error instanceof Error ? error.message : '隠しレイヤーを読み込めませんでした。', true)
+      }
+    })()
   } else {
     selectedOverlayFile = null
     showFileSelection(overlayImageCard, overlayImageHelp, null, '透過PNGがおすすめ')
@@ -153,13 +165,7 @@ element<HTMLButtonElement>('load-sample-button').addEventListener('click', () =>
 
 aiButton.addEventListener('click', async () => {
   const baseSource = selectedBaseFile
-  const overlaySource = selectedOverlayFile
-  if ((!baseSource && !overlaySource) || aiBusy) return
-
-  const tasks = [
-    ...(baseSource ? [{ kind: 'ベース画像', source: baseSource }] : []),
-    ...(overlaySource ? [{ kind: '隠しレイヤー', source: overlaySource }] : []),
-  ]
+  if (!baseSource || aiBusy) return
 
   aiBusy = true
   aiButton.disabled = true
@@ -167,48 +173,28 @@ aiButton.addEventListener('click', async () => {
   aiProgressWrap.hidden = false
   aiProgress.value = 0
   aiProgressOutput.value = '0%'
-  aiProgressLabel.textContent = `1/${tasks.length} ONNXモデルを準備しています`
-  setStatus(`${tasks.length}枚のAI背景除去を開始しました。初回はモデル取得に時間がかかります`)
+  aiProgressLabel.textContent = '高品質ONNXモデルを準備しています'
+  setStatus('ベース被写体のAI切り抜きを開始しました。初回はモデル取得に時間がかかります')
 
   try {
-    const warnings: string[] = []
-    for (const [index, task] of tasks.entries()) {
-      const step = index + 1
-      const result = await removeBackgroundOnDevice(task.source, ({ asset, percent }) => {
-        const overallPercent = Math.round(((index + percent / 100) / tasks.length) * 100)
-        aiProgress.value = overallPercent
-        aiProgressOutput.value = `${overallPercent}%`
-        const phase = asset.includes('model') ? 'ONNXモデルを取得中' : '背景を除去中'
-        aiProgressLabel.textContent = `${step}/${tasks.length} ${task.kind}: ${phase}`
-      })
-
-      const currentSource = task.kind === 'ベース画像' ? selectedBaseFile : selectedOverlayFile
-      if (currentSource !== task.source) {
-        throw new Error(`${task.kind}が処理中に変更されました。もう一度実行してください。`)
-      }
-      const alpha = await inspectImageAlpha(result)
-      if (!isUsableCutout(alpha)) {
-        warnings.push(`${task.kind}は切り抜き結果が空または不透明だったため元画像を保持しました`)
-      } else if (task.kind === 'ベース画像') {
-        if (!editor.getSnapshot().hasOverlayImage) await editor.loadSampleOverlay()
-        await editor.loadForegroundBlob(result)
-      } else {
-        await editor.loadOverlayBlob(result)
-      }
-      const completedPercent = Math.round((step / tasks.length) * 100)
-      aiProgress.value = completedPercent
-      aiProgressOutput.value = `${completedPercent}%`
-      aiProgressLabel.textContent = `${step}/${tasks.length} ${task.kind}: 完了`
+    const result = await removeBackgroundOnDevice(baseSource, ({ asset, percent }) => {
+      aiProgress.value = percent
+      aiProgressOutput.value = `${percent}%`
+      aiProgressLabel.textContent = asset.includes('model') ? '高品質ONNXモデルを取得中' : 'ベース被写体を切り抜き中'
+    })
+    if (selectedBaseFile !== baseSource) {
+      throw new Error('ベース画像が処理中に変更されました。もう一度実行してください。')
     }
+    const alpha = await inspectImageAlpha(result)
     aiProgress.value = 100
     aiProgressOutput.value = '100%'
-    aiProgressLabel.textContent = `${tasks.length}/${tasks.length} 背景除去と合成が完了しました`
-    if (warnings.length > 0) {
-      setStatus(`AI処理は完了しました。${warnings.join('。')}。隠しレイヤーは長押しで確認できます`)
+    aiProgressLabel.textContent = 'ベース被写体の切り抜きが完了しました'
+    if (!isUsableCutout(alpha)) {
+      setStatus('AI切り抜き結果を利用できなかったため元画像を保持しました。別の写真をお試しください')
     } else {
-      setStatus(tasks.length === 2
-        ? 'ベース画像と隠しレイヤーの背景除去が完了し、合成しました。長押しで隠しレイヤーを確認できます'
-        : `${tasks[0].kind}の背景除去が完了し、合成しました。長押しで確認できます`)
+      if (!editor.getSnapshot().hasOverlayImage) await editor.loadSampleOverlay()
+      await editor.loadForegroundBlob(result)
+      setStatus('ONNXで被写体を切り抜きました。長押しで背後の隠しレイヤーを確認できます')
     }
   } catch (error) {
     setStatus(error instanceof Error ? `AI切り抜きに失敗しました: ${error.message}` : 'AI切り抜きに失敗しました。', true)

@@ -12,14 +12,15 @@ test.beforeEach(async ({ page }) => {
 test('initial state is ready for local image editing', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('画像の中に')
   await expect(page.getByText('ここに画像が表示されます')).toBeVisible()
-  await expect(page.getByTestId('save-png-button')).toBeDisabled()
+  await expect(page.getByTestId('save-png-button')).toHaveCount(0)
+  await expect(page.getByTestId('reset-button')).toHaveCount(0)
   await expect(page.getByTestId('hold-preview-button')).toBeDisabled()
   await expect(page.getByTestId('ai-cutout-button')).toBeDisabled()
   await expect(page.getByTestId('x-export-format')).toHaveCount(0)
   await expect(page.getByTestId('x-save-button')).toContainText('PNG8')
   await expect(page.locator('#backdrop-checker')).toBeChecked()
   await expect(page.getByTestId('canvas-wrap')).toHaveClass(/backdrop-checker/)
-  await expect(page.locator('#status-message')).toHaveText('画像を選ぶと編集を開始できます')
+  await expect(page.locator('#status-message')).toHaveText('')
 })
 
 test('sample loading enables preview controls and hides the empty state', async ({ page }) => {
@@ -28,7 +29,6 @@ test('sample loading enables preview controls and hides the empty state', async 
   await expect(page.locator('#empty-state')).toHaveAttribute('aria-hidden', 'true')
   await expect(page.locator('#empty-state')).toHaveAttribute('hidden', '')
   await expect(page.locator('#empty-state')).toBeHidden()
-  await expect(page.getByTestId('save-png-button')).toBeEnabled()
   await expect(page.getByTestId('hold-preview-button')).toBeEnabled()
   await expect(page.getByTestId('ai-cutout-button')).toBeDisabled()
   const canvasSize = await page.getByTestId('editor-canvas').evaluate((canvas: HTMLCanvasElement) => ({
@@ -93,18 +93,6 @@ test('hold preview reports pressed state only while the pointer is held', async 
   await holdButton.dispatchEvent('pointerup', { button: 0, pointerId: 1 })
   await expect(holdButton).toHaveAttribute('aria-pressed', 'false')
   await expect(page.getByTestId('canvas-wrap')).not.toHaveClass(/is-revealing/)
-})
-
-test('PNG save downloads the rendered image', async ({ page }) => {
-  await loadSample(page)
-
-  const downloadPromise = page.waitForEvent('download')
-  await page.getByTestId('save-png-button').click()
-  const download = await downloadPromise
-
-  expect(download.suggestedFilename()).toMatch(/^kakushie-\d{4}-\d{2}-\d{2}\.png$/)
-  await expect(page.locator('#status-message')).toHaveText('元画像全体の完成PNGを保存しました')
-  await expect(page.getByTestId('save-png-button')).toBeEnabled()
 })
 
 test.describe('mobile viewport', () => {

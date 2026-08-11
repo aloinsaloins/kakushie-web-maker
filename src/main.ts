@@ -13,7 +13,6 @@ const canvas = element<HTMLCanvasElement>('editor-canvas')
 const canvasWrap = element<HTMLDivElement>('canvas-wrap')
 const emptyState = element<HTMLDivElement>('empty-state')
 const statusMessage = element<HTMLParagraphElement>('status-message')
-const saveButton = element<HTMLButtonElement>('save-png-button')
 const holdButton = element<HTMLButtonElement>('hold-preview-button')
 const aiButton = element<HTMLButtonElement>('ai-cutout-button')
 const aiProgressWrap = element<HTMLDivElement>('ai-progress-wrap')
@@ -75,7 +74,6 @@ const syncUi = (snapshot: EditorSnapshot): void => {
   const hasContent = snapshot.hasBaseImage
   emptyState.hidden = hasContent
   emptyState.setAttribute('aria-hidden', String(hasContent))
-  saveButton.disabled = !snapshot.hasBaseImage
   holdButton.disabled = !snapshot.hasForegroundImage
   holdButton.setAttribute('aria-pressed', String(snapshot.revealing))
   canvasWrap.classList.toggle('is-revealing', snapshot.revealing)
@@ -194,30 +192,6 @@ holdButton.addEventListener('keyup', (event) => {
 window.addEventListener('pointerup', conceal)
 window.addEventListener('blur', conceal)
 
-element<HTMLButtonElement>('reset-button').addEventListener('click', () => {
-  editor.reset()
-  editor.setBackdrop('checker')
-  element<HTMLInputElement>('backdrop-checker').checked = true
-  canvasWrap.classList.remove('backdrop-light', 'backdrop-dark')
-  canvasWrap.classList.add('backdrop-checker')
-  setStatus('調整値をリセットしました')
-})
-
-saveButton.addEventListener('click', async () => {
-  const wasRevealing = editor.getSnapshot().revealing
-  try {
-    saveButton.disabled = true
-    editor.setRevealing(true)
-    await editor.downloadPng(`kakushie-${new Date().toISOString().slice(0, 10)}.png`)
-    setStatus('元画像全体の完成PNGを保存しました')
-  } catch (error) {
-    setStatus(error instanceof Error ? error.message : 'PNGを保存できませんでした。', true)
-  } finally {
-    editor.setRevealing(wasRevealing)
-    saveButton.disabled = !editor.getSnapshot().hasBaseImage
-  }
-})
-
 const updateXPreviews = (): void => {
   const image = editor.createXEffectImageData()
   for (const preview of [xPreviewLight, xPreviewDark]) {
@@ -233,7 +207,6 @@ const updateXPreviews = (): void => {
 xPreviewButton.addEventListener('click', () => {
   try {
     updateXPreviews()
-    setStatus('白背景では被写体だけ、黒背景では隠し絵が現れることを確認できます')
   } catch (error) {
     setStatus(error instanceof Error ? error.message : 'X向けプレビューを作成できませんでした。', true)
   }

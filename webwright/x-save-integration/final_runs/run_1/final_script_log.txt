@@ -1,0 +1,14 @@
+step 0 action: Firefox unavailable (browserType.launch: Executable doesn't exist at C:\Users\tihay\AppData\Local\ms-playwright\firefox-1538\firefox\firefox.exe
+╔════════════════════════════════════════════════════════════╗
+║ Looks like Playwright was just installed or updated.       ║
+║ Please run the following command to download new browsers: ║
+║                                                            ║
+║     npx playwright install                                 ║
+║                                                            ║
+║ <3 Playwright Team                                         ║
+╚════════════════════════════════════════════════════════════╝); used Chromium fallback
+step 1 action: サンプル読み込み後、X向けPNG8保存ボタンが有効であることを確認
+step 2 action: 保存ファイル名を確認: kakushie-x-png8-2026-08-11.png
+step 3 action: PNG8構造を確認: {"width":1200,"height":1200,"colorType":3,"chunkNames":["IHDR","PLTE","tRNS","IDAT","IEND"],"transparent":59044,"opaque":1380956}
+step 4 action: 同一PNG8を白背景と黒背景へ重ねた比較を表示し、見え方の差を記録
+step 5 action: final datum: D:\git\kakushie-web-maker\webwright\x-save-integration\final_runs\run_1\kakushie-x-png8-2026-08-11.png

@@ -1,5 +1,6 @@
 import { SAMPLE_ASSETS } from './sampleAssets'
 import { type Backdrop, type EditorSnapshot } from './types'
+import { applyXTransparencyEffect, encodePng8 } from './xExport'
 
 export interface CanvasEditorOptions {
   onChange?: (snapshot: EditorSnapshot) => void
@@ -150,6 +151,65 @@ export class CanvasEditor {
     window.setTimeout(() => URL.revokeObjectURL(url), 0)
   }
 
+  createXEffectImageData(): ImageData {
+    if (!this.baseImage) throw new Error('先に完成画像を読み込んでください。')
+    if (!this.foregroundImage) throw new Error('先にAIで被写体を切り抜いてください。')
+
+    const composite = this.makeOffscreenCanvas()
+    const compositeContext = composite.getContext('2d')
+    const backgroundMask = this.makeOffscreenCanvas()
+    const backgroundMaskContext = backgroundMask.getContext('2d')
+    const foregroundMask = this.makeOffscreenCanvas()
+    const foregroundContext = foregroundMask.getContext('2d')
+    if (!compositeContext || !backgroundMaskContext || !foregroundContext) {
+      throw new Error('X向け画像を作成できませんでした。')
+    }
+
+    compositeContext.drawImage(this.baseImage, 0, 0, composite.width, composite.height)
+
+    backgroundMaskContext.globalAlpha = this.revealStrength
+    backgroundMaskContext.fillStyle = '#ffffff'
+    backgroundMaskContext.fillRect(0, 0, backgroundMask.width, backgroundMask.height)
+    backgroundMaskContext.globalAlpha = 1
+    backgroundMaskContext.globalCompositeOperation = 'destination-out'
+    backgroundMaskContext.drawImage(
+      this.foregroundImage,
+      0,
+      0,
+      backgroundMask.width,
+      backgroundMask.height,
+    )
+    backgroundMaskContext.globalCompositeOperation = 'source-over'
+
+    foregroundContext.drawImage(
+      this.foregroundImage,
+      0,
+      0,
+      foregroundMask.width,
+      foregroundMask.height,
+    )
+
+    return applyXTransparencyEffect(
+      compositeContext.getImageData(0, 0, composite.width, composite.height),
+      backgroundMaskContext.getImageData(0, 0, backgroundMask.width, backgroundMask.height),
+      foregroundContext.getImageData(0, 0, foregroundMask.width, foregroundMask.height),
+    )
+  }
+
+  async toXEffectPngBlob(): Promise<Blob> {
+    return await encodePng8(this.createXEffectImageData())
+  }
+
+  async downloadXEffectPng(filename = 'kakushie-x-png8.png'): Promise<void> {
+    const blob = await this.toXEffectPngBlob()
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = filename.toLowerCase().endsWith('.png') ? filename : `${filename}.png`
+    anchor.click()
+    window.setTimeout(() => URL.revokeObjectURL(url), 0)
+  }
+
   destroy(): void {
     this.closeImage(this.baseImage)
     this.closeImage(this.foregroundImage)
@@ -176,6 +236,13 @@ export class CanvasEditor {
         ctx.fillRect(x, y, size, size)
       }
     }
+  }
+
+  private makeOffscreenCanvas(): HTMLCanvasElement {
+    const canvas = document.createElement('canvas')
+    canvas.width = this.canvas.width
+    canvas.height = this.canvas.height
+    return canvas
   }
 
   private resizeForBase(image: LoadedImage): void {

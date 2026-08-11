@@ -17,7 +17,7 @@ test('initial state is ready for local image editing', async ({ page }) => {
   await expect(page.getByTestId('hold-preview-button')).toBeDisabled()
   await expect(page.getByTestId('ai-cutout-button')).toBeDisabled()
   await expect(page.getByTestId('x-export-format')).toHaveCount(0)
-  await expect(page.getByTestId('x-save-button')).toHaveCount(0)
+  await expect(page.getByTestId('save-png-button')).toContainText('X向けPNG8')
   await expect(page.locator('#backdrop-checker')).toBeChecked()
   await expect(page.getByTestId('canvas-wrap')).toHaveClass(/backdrop-checker/)
   await expect(page.locator('#status-message')).toHaveText('')
@@ -72,7 +72,7 @@ test('range controls update their displayed values', async ({ page }) => {
   }
 })
 
-test('the completed image can be saved as a PNG', async ({ page }) => {
+test('the completed image can be saved as an X-compatible transparent PNG8', async ({ page }) => {
   await loadSample(page)
   const saveButton = page.getByTestId('save-png-button')
   await expect(saveButton).toBeEnabled()
@@ -81,8 +81,15 @@ test('the completed image can be saved as a PNG', async ({ page }) => {
   await saveButton.click()
   const download = await downloadPromise
 
-  expect(download.suggestedFilename()).toMatch(/^kakushie-\d{4}-\d{2}-\d{2}\.png$/)
-  await expect(page.locator('#status-message')).toHaveText('PNG画像を保存しました')
+  expect(download.suggestedFilename()).toMatch(/^kakushie-x-png8-\d{4}-\d{2}-\d{2}\.png$/)
+  const path = await download.path()
+  expect(path).not.toBeNull()
+  const bytes = await import('node:fs').then(({ readFileSync }) => readFileSync(path!))
+  expect(bytes.subarray(1, 4).toString('ascii')).toBe('PNG')
+  expect(bytes[25]).toBe(3)
+  expect(bytes.includes(Buffer.from('PLTE'))).toBe(true)
+  expect(bytes.includes(Buffer.from('tRNS'))).toBe(true)
+  await expect(page.locator('#status-message')).toContainText('X向け透過PNG8を保存しました')
 })
 
 test('light, dark, and checker backdrops can be selected', async ({ page }) => {

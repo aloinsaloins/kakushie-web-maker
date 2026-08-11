@@ -72,7 +72,7 @@ const syncUi = (snapshot: EditorSnapshot): void => {
   emptyState.hidden = hasContent
   emptyState.setAttribute('aria-hidden', String(hasContent))
   holdButton.disabled = !snapshot.hasForegroundImage
-  saveButton.disabled = !snapshot.hasBaseImage
+  saveButton.disabled = !snapshot.hasBaseImage || !snapshot.hasForegroundImage
   holdButton.setAttribute('aria-pressed', String(snapshot.revealing))
   canvasWrap.classList.toggle('is-revealing', snapshot.revealing)
   const canProcessBase = selectedBaseFile !== null && snapshot.hasBaseImage
@@ -160,7 +160,10 @@ ranges.revealStrength.addEventListener('input', () => editor.setRevealStrength(N
 
 saveButton.addEventListener('click', () => {
   const date = new Date().toISOString().slice(0, 10)
-  void runImageTask(() => editor.downloadPng(`kakushie-${date}.png`), 'PNG画像を保存しました')
+  void runImageTask(
+    () => editor.downloadXEffectPng(`kakushie-x-png8-${date}.png`),
+    'X向け透過PNG8を保存しました。白／黒背景で表示が変わることをご確認ください',
+  )
 })
 
 document.querySelectorAll<HTMLInputElement>('input[name="backdrop"]').forEach((input) => {

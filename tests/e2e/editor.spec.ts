@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 test('initial state is ready for local image editing', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toContainText('画像の中に')
   await expect(page.getByText('ここに画像が表示されます')).toBeVisible()
-  await expect(page.getByTestId('save-png-button')).toHaveCount(0)
+  await expect(page.getByTestId('save-png-button')).toBeDisabled()
   await expect(page.getByTestId('reset-button')).toHaveCount(0)
   await expect(page.getByTestId('hold-preview-button')).toBeDisabled()
   await expect(page.getByTestId('ai-cutout-button')).toBeDisabled()
@@ -68,7 +68,21 @@ test('range controls update their displayed values', async ({ page }) => {
   for (const [testId, value, output, expected] of adjustments) {
     await page.getByTestId(testId).fill(value)
     await expect(page.locator(output)).toHaveText(expected)
+    await expect(page.getByTestId(testId)).toHaveCSS('--range-progress', `${value}%`)
   }
+})
+
+test('the completed image can be saved as a PNG', async ({ page }) => {
+  await loadSample(page)
+  const saveButton = page.getByTestId('save-png-button')
+  await expect(saveButton).toBeEnabled()
+
+  const downloadPromise = page.waitForEvent('download')
+  await saveButton.click()
+  const download = await downloadPromise
+
+  expect(download.suggestedFilename()).toMatch(/^kakushie-\d{4}-\d{2}-\d{2}\.png$/)
+  await expect(page.locator('#status-message')).toHaveText('PNG画像を保存しました')
 })
 
 test('light, dark, and checker backdrops can be selected', async ({ page }) => {

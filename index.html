@@ -21,7 +21,6 @@
           <small>LOCAL LAYER STUDIO</small>
         </span>
       </div>
-      <p class="local-badge"><span aria-hidden="true">●</span> 完全ローカル処理</p>
     </header>
 
     <main class="app-shell">
@@ -152,16 +151,27 @@
           </div>
 
           <div class="preview-row">
-            <button
-              class="hold-button"
-              id="hold-preview-button"
-              data-testid="hold-preview-button"
-              type="button"
-              aria-describedby="hold-preview-help"
-            >
-              <span class="hold-ring" aria-hidden="true"><i></i></span>
-              <span><strong>押している間だけ全体表示</strong><small id="hold-preview-help">タップ後の元画像を確認</small></span>
-            </button>
+            <div class="preview-actions">
+              <button
+                class="hold-button"
+                id="hold-preview-button"
+                data-testid="hold-preview-button"
+                type="button"
+                aria-describedby="hold-preview-help"
+              >
+                <span class="hold-ring" aria-hidden="true"><i></i></span>
+                <span><strong>押している間だけ全体表示</strong><small id="hold-preview-help">タップ後の元画像を確認</small></span>
+              </button>
+              <button
+                class="save-button"
+                id="save-png-button"
+                data-testid="save-png-button"
+                type="button"
+                disabled
+              >
+                <span aria-hidden="true">↓</span> PNGで保存
+              </button>
+            </div>
             <p class="canvas-hint"><span aria-hidden="true">↗</span> 通常時は被写体、長押し中は元画像全体を表示します</p>
           </div>
 

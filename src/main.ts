@@ -14,6 +14,7 @@ const canvasWrap = element<HTMLDivElement>('canvas-wrap')
 const emptyState = element<HTMLDivElement>('empty-state')
 const statusMessage = element<HTMLParagraphElement>('status-message')
 const holdButton = element<HTMLButtonElement>('hold-preview-button')
+const saveButton = element<HTMLButtonElement>('save-png-button')
 const aiButton = element<HTMLButtonElement>('ai-cutout-button')
 const aiProgressWrap = element<HTMLDivElement>('ai-progress-wrap')
 const aiProgress = element<HTMLProgressElement>('ai-progress')
@@ -65,11 +66,13 @@ const syncUi = (snapshot: EditorSnapshot): void => {
   const percent = (value: number): string => String(Math.round(value * 100))
   ranges.revealStrength.value = percent(snapshot.revealStrength)
   outputs.revealStrength.value = `${ranges.revealStrength.value}%`
+  ranges.revealStrength.style.setProperty('--range-progress', `${ranges.revealStrength.value}%`)
 
   const hasContent = snapshot.hasBaseImage
   emptyState.hidden = hasContent
   emptyState.setAttribute('aria-hidden', String(hasContent))
   holdButton.disabled = !snapshot.hasForegroundImage
+  saveButton.disabled = !snapshot.hasBaseImage
   holdButton.setAttribute('aria-pressed', String(snapshot.revealing))
   canvasWrap.classList.toggle('is-revealing', snapshot.revealing)
   const canProcessBase = selectedBaseFile !== null && snapshot.hasBaseImage
@@ -154,6 +157,11 @@ aiButton.addEventListener('click', async () => {
 })
 
 ranges.revealStrength.addEventListener('input', () => editor.setRevealStrength(Number(ranges.revealStrength.value) / 100))
+
+saveButton.addEventListener('click', () => {
+  const date = new Date().toISOString().slice(0, 10)
+  void runImageTask(() => editor.downloadPng(`kakushie-${date}.png`), 'PNG画像を保存しました')
+})
 
 document.querySelectorAll<HTMLInputElement>('input[name="backdrop"]').forEach((input) => {
   input.addEventListener('change', () => {

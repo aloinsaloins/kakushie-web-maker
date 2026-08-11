@@ -121,14 +121,14 @@ aiButton.addEventListener('click', async () => {
   aiProgressWrap.hidden = false
   aiProgress.value = 0
   aiProgressOutput.value = '0%'
-  aiProgressLabel.textContent = '高品質ONNXモデルを準備しています'
+  aiProgressLabel.textContent = '軽量ONNXモデルを準備しています'
   setStatus('ベース被写体のAI切り抜きを開始しました。初回はモデル取得に時間がかかります')
 
   try {
     const result = await removeBackgroundOnDevice(baseSource, ({ asset, percent }) => {
       aiProgress.value = percent
       aiProgressOutput.value = `${percent}%`
-      aiProgressLabel.textContent = asset.includes('model') ? '高品質ONNXモデルを取得中' : 'ベース被写体を切り抜き中'
+      aiProgressLabel.textContent = asset.includes('model') ? '軽量ONNXモデルを取得中' : 'ベース被写体を切り抜き中'
     })
     if (selectedBaseFile !== baseSource) {
       throw new Error('ベース画像が処理中に変更されました。もう一度実行してください。')

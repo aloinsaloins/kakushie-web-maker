@@ -62,7 +62,7 @@ export const removeBackgroundOnDevice = async (
   const { removeBackground } = await import('@imgly/background-removal')
   return await removeBackground(image, {
     device: 'cpu',
-    model: 'isnet_fp16',
+    model: 'isnet_quint8',
     output: {
       format: 'image/png',
       quality: 1,

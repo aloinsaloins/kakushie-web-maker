@@ -26,10 +26,10 @@ describe('background removal', () => {
     expect(progressPercent(1, 0)).toBe(0)
   })
 
-  it('runs the high-quality ONNX model on-device and reports progress', async () => {
+  it('runs the lightweight quantized ONNX model on-device and reports progress', async () => {
     const result = new Blob(['foreground'], { type: 'image/png' })
     removeBackgroundMock.mockImplementation(async (_image, config) => {
-      config?.progress?.('models/isnet_fp16', 20, 40)
+      config?.progress?.('models/isnet_quint8', 20, 40)
       return result
     })
     const progress = vi.fn()
@@ -38,11 +38,11 @@ describe('background removal', () => {
     await expect(removeBackgroundOnDevice(input, progress)).resolves.toBe(result)
     expect(removeBackgroundMock).toHaveBeenCalledWith(input, expect.objectContaining({
       device: 'cpu',
-      model: 'isnet_fp16',
+      model: 'isnet_quint8',
       output: { format: 'image/png', quality: 1 },
     }))
     expect(progress).toHaveBeenCalledWith({
-      asset: 'models/isnet_fp16',
+      asset: 'models/isnet_quint8',
       current: 20,
       total: 40,
       percent: 50,

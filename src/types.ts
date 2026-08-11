@@ -5,7 +5,5 @@ export interface EditorSnapshot {
   backdrop: Backdrop
   revealing: boolean
   hasBaseImage: boolean
-  hasHiddenImage: boolean
   hasForegroundImage: boolean
-  hasHiddenForegroundImage: boolean
 }

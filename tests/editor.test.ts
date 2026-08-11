@@ -87,9 +87,7 @@ describe('CanvasEditor', () => {
       backdrop: 'light',
       revealing: false,
       hasBaseImage: false,
-      hasHiddenImage: false,
       hasForegroundImage: false,
-      hasHiddenForegroundImage: false,
     })
   })
 
@@ -152,31 +150,29 @@ describe('CanvasEditor', () => {
     expect(blob.type).toBe('image/png')
   })
 
-  it('switches between the two ONNX cutouts while revealing', async () => {
+  it('shows the ONNX foreground normally and the complete source while revealing', async () => {
     const { canvas, context } = makeCanvas()
     vi.stubGlobal('createImageBitmap', vi.fn(async (blob: Blob) => ({
       width: 640,
       height: 480,
-      label: blob instanceof File ? blob.name : 'cutout.png',
+      label: blob instanceof File ? blob.name : 'subject-cutout.png',
     })))
     const editor = new CanvasEditor(canvas)
 
-    await editor.loadBaseFile(new File(['base'], 'cover-original.png', { type: 'image/png' }))
-    await editor.loadHiddenFile(new File(['hidden'], 'hidden-original.png', { type: 'image/png' }))
-    await editor.loadForegroundBlob(new File(['cover'], 'cover-cutout.png', { type: 'image/png' }))
-    await editor.loadHiddenForegroundBlob(new File(['hidden'], 'hidden-cutout.png', { type: 'image/png' }))
+    await editor.loadBaseFile(new File(['base'], 'complete-image.png', { type: 'image/png' }))
+    await editor.loadForegroundBlob(new Blob(['cutout'], { type: 'image/png' }))
     context.drawImage.mockClear()
     editor.render()
     expect(editor.getSnapshot().hasForegroundImage).toBe(true)
     expect(context.drawImage.mock.calls.map(([image]) => (image as { label: string }).label)).toEqual([
-      'cover-cutout.png',
+      'subject-cutout.png',
     ])
 
     editor.setRevealing(true)
     context.drawImage.mockClear()
     editor.render()
     expect(context.drawImage.mock.calls.map(([image]) => (image as { label: string }).label)).toEqual([
-      'hidden-cutout.png',
+      'complete-image.png',
     ])
   })
 

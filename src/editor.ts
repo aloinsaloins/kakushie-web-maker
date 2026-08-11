@@ -22,9 +22,7 @@ export class CanvasEditor {
   private backdrop: Backdrop = 'light'
   private revealing = false
   private baseImage: LoadedImage | null = null
-  private hiddenImage: LoadedImage | null = null
   private foregroundImage: LoadedImage | null = null
-  private hiddenForegroundImage: LoadedImage | null = null
 
   constructor(canvas: HTMLCanvasElement, options: CanvasEditorOptions = {}) {
     const context = canvas.getContext('2d')
@@ -48,9 +46,7 @@ export class CanvasEditor {
       backdrop: this.backdrop,
       revealing: this.revealing,
       hasBaseImage: this.baseImage !== null,
-      hasHiddenImage: this.hiddenImage !== null,
       hasForegroundImage: this.foregroundImage !== null,
-      hasHiddenForegroundImage: this.hiddenForegroundImage !== null,
     }
   }
 
@@ -74,36 +70,18 @@ export class CanvasEditor {
     this.commit()
   }
 
-  async loadHiddenFile(file: File): Promise<void> {
-    this.assertImageFile(file)
-    const image = await this.decodeFile(file)
-    this.replaceImage('hidden', image)
-    this.replaceImage('hiddenForeground', null)
-    this.commit()
-  }
-
-  async loadHiddenForegroundBlob(blob: Blob): Promise<void> {
-    const image = await this.decodeFile(blob)
-    this.replaceImage('hiddenForeground', image)
-    this.commit()
-  }
-
   clearForeground(): void {
     this.replaceImage('foreground', null)
     this.commit()
   }
 
   async loadSample(): Promise<void> {
-    const [base, foreground, hidden, hiddenForeground] = await Promise.all([
+    const [base, foreground] = await Promise.all([
       this.decodeUrl(SAMPLE_ASSETS.base),
       this.decodeUrl(SAMPLE_ASSETS.foreground),
-      this.decodeUrl(SAMPLE_ASSETS.hidden),
-      this.decodeUrl(SAMPLE_ASSETS.hiddenForeground),
     ])
     this.replaceImage('base', base)
     this.replaceImage('foreground', foreground)
-    this.replaceImage('hidden', hidden)
-    this.replaceImage('hiddenForeground', hiddenForeground)
     this.resizeForBase(base)
     this.commit()
   }
@@ -129,11 +107,17 @@ export class CanvasEditor {
     ctx.save()
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     this.drawBackdrop(ctx)
-    if (this.foregroundImage && this.hiddenForegroundImage) {
-      const target = this.revealing ? this.hiddenForegroundImage : this.foregroundImage
-      ctx.drawImage(target, 0, 0, canvas.width, canvas.height)
-    } else if (this.foregroundImage) {
-      ctx.drawImage(this.foregroundImage, 0, 0, canvas.width, canvas.height)
+    if (this.foregroundImage) {
+      if (this.revealing && this.baseImage) {
+        ctx.drawImage(this.baseImage, 0, 0, canvas.width, canvas.height)
+      } else {
+        if (this.baseImage && this.revealStrength < 1) {
+          ctx.globalAlpha = 1 - this.revealStrength
+          ctx.drawImage(this.baseImage, 0, 0, canvas.width, canvas.height)
+          ctx.globalAlpha = 1
+        }
+        ctx.drawImage(this.foregroundImage, 0, 0, canvas.width, canvas.height)
+      }
     } else if (this.baseImage) {
       ctx.drawImage(this.baseImage, 0, 0, canvas.width, canvas.height)
     }
@@ -169,7 +153,7 @@ export class CanvasEditor {
 
   createXEffectImageData(): ImageData {
     if (!this.baseImage) throw new Error('先にベース画像を読み込んでください。')
-    if (!this.foregroundImage || !this.hiddenForegroundImage) throw new Error('先にONNXで2枚の被写体を切り抜いてください。')
+    if (!this.foregroundImage) throw new Error('先にONNXで被写体を切り抜いてください。')
 
     const composite = this.makeOffscreenCanvas()
     const compositeContext = composite.getContext('2d')
@@ -177,11 +161,14 @@ export class CanvasEditor {
     const backgroundMaskContext = backgroundMask.getContext('2d')
     if (!compositeContext || !backgroundMaskContext) throw new Error('X向け画像を作成できませんでした。')
 
-    compositeContext.drawImage(this.hiddenForegroundImage, 0, 0, composite.width, composite.height)
-    compositeContext.drawImage(this.foregroundImage, 0, 0, composite.width, composite.height)
+    compositeContext.drawImage(this.baseImage, 0, 0, composite.width, composite.height)
     backgroundMaskContext.globalAlpha = this.revealStrength
-    backgroundMaskContext.drawImage(this.hiddenForegroundImage, 0, 0, backgroundMask.width, backgroundMask.height)
+    backgroundMaskContext.fillStyle = '#ffffff'
+    backgroundMaskContext.fillRect(0, 0, backgroundMask.width, backgroundMask.height)
     backgroundMaskContext.globalAlpha = 1
+    backgroundMaskContext.globalCompositeOperation = 'destination-out'
+    backgroundMaskContext.drawImage(this.foregroundImage, 0, 0, backgroundMask.width, backgroundMask.height)
+    backgroundMaskContext.globalCompositeOperation = 'source-over'
     const foregroundMask = this.makeOffscreenCanvas()
     const foregroundContext = foregroundMask.getContext('2d')
     if (!foregroundContext) throw new Error('前景マスクを作成できませんでした。')
@@ -211,9 +198,7 @@ export class CanvasEditor {
 
   destroy(): void {
     this.closeImage(this.baseImage)
-    this.closeImage(this.hiddenImage)
     this.closeImage(this.foregroundImage)
-    this.closeImage(this.hiddenForegroundImage)
   }
 
   private commit(): void {
@@ -270,18 +255,10 @@ export class CanvasEditor {
     this.canvas.height = Math.max(1, Math.round(image.height * ratio))
   }
 
-  private replaceImage(kind: 'base' | 'hidden' | 'foreground' | 'hiddenForeground', image: LoadedImage | null): void {
-    const previous = kind === 'base'
-      ? this.baseImage
-      : kind === 'hidden'
-        ? this.hiddenImage
-        : kind === 'foreground'
-          ? this.foregroundImage
-          : this.hiddenForegroundImage
+  private replaceImage(kind: 'base' | 'foreground', image: LoadedImage | null): void {
+    const previous = kind === 'base' ? this.baseImage : this.foregroundImage
     if (kind === 'base') this.baseImage = image
-    else if (kind === 'hidden') this.hiddenImage = image
-    else if (kind === 'foreground') this.foregroundImage = image
-    else this.hiddenForegroundImage = image
+    else this.foregroundImage = image
     this.closeImage(previous)
   }
 

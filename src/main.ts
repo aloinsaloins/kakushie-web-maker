@@ -233,7 +233,7 @@ const updateXPreviews = (): void => {
 xPreviewButton.addEventListener('click', () => {
   try {
     updateXPreviews()
-    setStatus('白背景と黒背景の差を表示しました。差が見える部分が隠し領域です')
+    setStatus('白背景では被写体だけ、黒背景では隠し絵が現れることを確認できます')
   } catch (error) {
     setStatus(error instanceof Error ? error.message : 'X向けプレビューを作成できませんでした。', true)
   }

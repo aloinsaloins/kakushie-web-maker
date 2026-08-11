@@ -65,54 +65,46 @@ describe('X transparency effect', () => {
   })
 
   it('produces binary alpha values in the affected area', () => {
-    const composite = imageData(4, 4, () => [80, 100, 120, 255])
+    const composite = imageData(4, 4, () => [128, 128, 128, 255])
     const background = imageData(4, 4, () => [0, 0, 0, 255])
 
-    const result = applyXTransparencyEffect(composite, background, undefined, {
-      brightness: 1,
-      transparentRatio: 0.5,
-    })
+    const result = applyXTransparencyEffect(composite, background, undefined, { exposure: 1 })
     const alpha = Array.from(result.data).filter((_, index) => index % 4 === 3)
+    const colors = Array.from(result.data).filter((_, index) => index % 4 !== 3)
 
     expect(new Set(alpha)).toEqual(new Set([0, 255]))
-    expect(alpha.filter((value) => value === 0)).toHaveLength(8)
     expect(alpha.filter((value) => value === 255)).toHaveLength(8)
+    expect(colors.every((value) => value === 255)).toBe(true)
   })
 
-  it('uses the deterministic 4x4 Bayer pattern for a 50% transparent ratio', () => {
-    const composite = imageData(4, 4, () => [40, 50, 60, 255])
+  it('uses the deterministic 4x4 Bayer pattern for 50% luminance', () => {
+    const composite = imageData(4, 4, () => [128, 128, 128, 255])
     const background = imageData(4, 4, () => [0, 0, 0, 255])
 
-    const result = applyXTransparencyEffect(composite, background, undefined, {
-      brightness: 1,
-      transparentRatio: 0.5,
-    })
+    const result = applyXTransparencyEffect(composite, background, undefined, { exposure: 1 })
     const alphaRows = Array.from({ length: 4 }, (_, y) => (
       Array.from({ length: 4 }, (_, x) => result.data[(y * 4 + x) * 4 + 3])
     ))
 
     expect(alphaRows).toEqual([
-      [0, 255, 0, 255],
       [255, 0, 255, 0],
       [0, 255, 0, 255],
       [255, 0, 255, 0],
+      [0, 255, 0, 255],
     ])
   })
 
-  it('keeps fully opaque foreground pixels out of brightness and alpha processing', () => {
+  it('keeps fully opaque foreground pixels unchanged while whitening the hidden area', () => {
     const composite = imageData(2, 1, (x) => x === 0
       ? [100, 120, 140, 255]
-      : [80, 100, 120, 255])
+      : [32, 32, 32, 255])
     const background = imageData(2, 1, () => [0, 0, 0, 255])
     const foreground = imageData(2, 1, (x) => [0, 0, 0, x === 0 ? 255 : 0])
 
-    const result = applyXTransparencyEffect(composite, background, foreground, {
-      brightness: 2,
-      transparentRatio: 1,
-    })
+    const result = applyXTransparencyEffect(composite, background, foreground, { exposure: 1 })
 
     expect(Array.from(result.data.slice(0, 4))).toEqual([100, 120, 140, 255])
-    expect(Array.from(result.data.slice(4, 8))).toEqual([160, 200, 240, 0])
+    expect(Array.from(result.data.slice(4, 8))).toEqual([255, 255, 255, 0])
   })
 
   it('rejects background and foreground masks with mismatched dimensions', () => {

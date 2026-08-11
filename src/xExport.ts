@@ -1,6 +1,5 @@
 export interface XEffectOptions {
-  brightness?: number
-  transparentRatio?: number
+  exposure?: number
 }
 
 const BAYER_4X4 = [
@@ -28,8 +27,7 @@ export const applyXTransparencyEffect = (
     throw new RangeError('Composite and foreground dimensions must match.')
   }
 
-  const brightness = clamp(options.brightness ?? 1.5, 1, 2)
-  const transparentRatio = clamp(options.transparentRatio ?? 0.5, 0, 1)
+  const exposure = clamp(options.exposure ?? 1.2, 0.5, 2)
   const pixels = new Uint8ClampedArray(composite.data)
 
   for (let y = 0; y < composite.height; y += 1) {
@@ -39,13 +37,17 @@ export const applyXTransparencyEffect = (
       const maskStrength = (backgroundMask.data[offset + 3] / 255) * (1 - foregroundAlpha / 255)
       if (maskStrength <= 0) continue
 
-      const boost = 1 + (brightness - 1) * maskStrength
-      pixels[offset] = Math.round(clamp(pixels[offset] * boost, 0, 255))
-      pixels[offset + 1] = Math.round(clamp(pixels[offset + 1] * boost, 0, 255))
-      pixels[offset + 2] = Math.round(clamp(pixels[offset + 2] * boost, 0, 255))
-
+      const luminance = (
+        pixels[offset] * 0.2126
+        + pixels[offset + 1] * 0.7152
+        + pixels[offset + 2] * 0.0722
+      ) / 255
+      const targetOpacity = clamp(luminance * exposure * maskStrength, 0, 1)
       const threshold = (BAYER_4X4[(y % 4) * 4 + (x % 4)] + 0.5) / 16
-      if (threshold < transparentRatio * maskStrength) pixels[offset + 3] = 0
+      pixels[offset] = 255
+      pixels[offset + 1] = 255
+      pixels[offset + 2] = 255
+      pixels[offset + 3] = threshold < targetOpacity ? 255 : 0
     }
   }
 

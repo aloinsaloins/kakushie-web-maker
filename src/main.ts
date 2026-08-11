@@ -1,5 +1,6 @@
 import { CanvasEditor, type Backdrop, type EditorSnapshot } from './editor'
 import { inspectImageAlpha, isUsableCutout, removeBackgroundOnDevice } from './backgroundRemoval'
+import { SAMPLE_ASSETS } from './sampleAssets'
 import type { XExportFormat } from './xExport'
 import './style.css'
 
@@ -23,6 +24,7 @@ const aiProgressOutput = element<HTMLOutputElement>('ai-progress-output')
 const baseInput = element<HTMLInputElement>('base-image-input')
 const baseImageCard = element<HTMLLabelElement>('base-image-card')
 const baseImageHelp = element<HTMLElement>('base-image-help')
+const baseImageThumbnail = element<HTMLImageElement>('base-image-thumbnail')
 const xPreviewButton = element<HTMLButtonElement>('x-preview-button')
 const xSaveButton = element<HTMLButtonElement>('x-save-button')
 const xFormat = element<HTMLSelectElement>('x-export-format')
@@ -31,6 +33,14 @@ const xPreviewLight = element<HTMLCanvasElement>('x-preview-light')
 const xPreviewDark = element<HTMLCanvasElement>('x-preview-dark')
 let selectedBaseFile: File | null = null
 let aiBusy = false
+let baseThumbnailUrl: string | null = null
+
+const showThumbnail = (source: File | string | null): void => {
+  if (baseThumbnailUrl) URL.revokeObjectURL(baseThumbnailUrl)
+  baseThumbnailUrl = source instanceof File ? URL.createObjectURL(source) : null
+  baseImageThumbnail.hidden = source === null
+  baseImageThumbnail.src = baseThumbnailUrl ?? (typeof source === 'string' ? source : '')
+}
 
 const showFileSelection = (
   card: HTMLLabelElement,
@@ -96,11 +106,13 @@ baseInput.addEventListener('change', (event) => {
   const file = (event.currentTarget as HTMLInputElement).files?.[0]
   if (file) {
     showFileSelection(baseImageCard, baseImageHelp, file.name, 'JPG / PNG / WebP')
+    showThumbnail(file)
     selectedBaseFile = file
     void runImageTask(() => editor.loadBaseFile(file), 'ベース画像を読み込みました。AI切り抜きを利用できます')
   } else {
     selectedBaseFile = null
     showFileSelection(baseImageCard, baseImageHelp, null, 'JPG / PNG / WebP')
+    showThumbnail(null)
   }
 })
 
@@ -108,6 +120,7 @@ element<HTMLButtonElement>('load-sample-button').addEventListener('click', () =>
   selectedBaseFile = null
   baseInput.value = ''
   showFileSelection(baseImageCard, baseImageHelp, '内蔵サンプル（完成画像）', 'JPG / PNG / WebP')
+  showThumbnail(SAMPLE_ASSETS.base)
   void runImageTask(() => editor.loadSample(), 'サンプルを読み込みました。長押しで元画像全体を確認できます')
 })
 
@@ -243,4 +256,7 @@ xSaveButton.addEventListener('click', async () => {
   }
 })
 
-window.addEventListener('beforeunload', () => editor.destroy())
+window.addEventListener('beforeunload', () => {
+  if (baseThumbnailUrl) URL.revokeObjectURL(baseThumbnailUrl)
+  editor.destroy()
+})

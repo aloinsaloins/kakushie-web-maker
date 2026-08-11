@@ -2,6 +2,8 @@
 
 画像を端末外へ送信せず、ベース画像と隠しレイヤーをブラウザ上で合成・プレビュー・書き出しする実験的なWebアプリです。
 
+本プロジェクトは非商用の個人開発プロジェクトです。
+
 ## 起動
 
 ```sh
@@ -33,7 +35,7 @@ AI切り抜きは量子化ONNXモデルをCPU/WASMで実行します。画像デ
 
 ## ライセンス上の注意
 
-`@imgly/background-removal` はAGPLで提供されています。公開・配布前に、プロジェクト全体への適用条件または商用ライセンスの要否を確認してください。詳細は [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) を参照してください。
+背景除去にはAGPL-3.0で提供される `@imgly/background-removal` を使用しています。非商用利用であってもAGPL-3.0の条件は適用されるため、公開・配布時は対応するソースコードを同ライセンスの条件に従って提供する必要があります。詳細は [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) を参照してください。
 
 詳しい実装方針と検証範囲は [`docs/implementation-plan.md`](docs/implementation-plan.md) を参照してください。
 

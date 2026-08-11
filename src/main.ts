@@ -23,11 +23,6 @@ const baseInput = element<HTMLInputElement>('base-image-input')
 const baseImageCard = element<HTMLLabelElement>('base-image-card')
 const baseImageHelp = element<HTMLElement>('base-image-help')
 const baseImageThumbnail = element<HTMLImageElement>('base-image-thumbnail')
-const xPreviewButton = element<HTMLButtonElement>('x-preview-button')
-const xSaveButton = element<HTMLButtonElement>('x-save-button')
-const xPreviewGrid = element<HTMLDivElement>('x-preview-grid')
-const xPreviewLight = element<HTMLCanvasElement>('x-preview-light')
-const xPreviewDark = element<HTMLCanvasElement>('x-preview-dark')
 let selectedBaseFile: File | null = null
 let aiBusy = false
 let baseThumbnailUrl: string | null = null
@@ -79,9 +74,6 @@ const syncUi = (snapshot: EditorSnapshot): void => {
   canvasWrap.classList.toggle('is-revealing', snapshot.revealing)
   const canProcessBase = selectedBaseFile !== null && snapshot.hasBaseImage
   aiButton.disabled = aiBusy || !canProcessBase
-  const canExportX = snapshot.hasBaseImage && snapshot.hasForegroundImage
-  xPreviewButton.disabled = !canExportX
-  xSaveButton.disabled = !canExportX
 }
 
 const editor = new CanvasEditor(canvas, { onChange: syncUi })
@@ -191,40 +183,6 @@ holdButton.addEventListener('keyup', (event) => {
 })
 window.addEventListener('pointerup', conceal)
 window.addEventListener('blur', conceal)
-
-const updateXPreviews = (): void => {
-  const image = editor.createXEffectImageData()
-  for (const preview of [xPreviewLight, xPreviewDark]) {
-    preview.width = image.width
-    preview.height = image.height
-    const context = preview.getContext('2d')
-    if (!context) throw new Error('プレビューを表示できませんでした。')
-    context.putImageData(image, 0, 0)
-  }
-  xPreviewGrid.hidden = false
-}
-
-xPreviewButton.addEventListener('click', () => {
-  try {
-    updateXPreviews()
-  } catch (error) {
-    setStatus(error instanceof Error ? error.message : 'X向けプレビューを作成できませんでした。', true)
-  }
-})
-
-xSaveButton.addEventListener('click', async () => {
-  try {
-    xSaveButton.disabled = true
-    updateXPreviews()
-    await editor.downloadXEffectPng(`kakushie-x-png8-${new Date().toISOString().slice(0, 10)}.png`)
-    setStatus('PNG8形式のX向け透過PNGを保存しました')
-  } catch (error) {
-    setStatus(error instanceof Error ? error.message : 'X向けPNGを保存できませんでした。', true)
-  } finally {
-    const snapshot = editor.getSnapshot()
-    xSaveButton.disabled = !snapshot.hasBaseImage || !snapshot.hasForegroundImage
-  }
-})
 
 window.addEventListener('beforeunload', () => {
   if (baseThumbnailUrl) URL.revokeObjectURL(baseThumbnailUrl)

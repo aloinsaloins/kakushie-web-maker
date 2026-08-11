@@ -17,7 +17,7 @@ test('initial state is ready for local image editing', async ({ page }) => {
   await expect(page.getByTestId('hold-preview-button')).toBeDisabled()
   await expect(page.getByTestId('ai-cutout-button')).toBeDisabled()
   await expect(page.getByTestId('x-export-format')).toHaveCount(0)
-  await expect(page.getByTestId('x-save-button')).toContainText('PNG8')
+  await expect(page.getByTestId('x-save-button')).toHaveCount(0)
   await expect(page.locator('#backdrop-checker')).toBeChecked()
   await expect(page.getByTestId('canvas-wrap')).toHaveClass(/backdrop-checker/)
   await expect(page.locator('#status-message')).toHaveText('')

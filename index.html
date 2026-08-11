@@ -165,41 +165,18 @@
             <p class="canvas-hint"><span aria-hidden="true">↗</span> 通常時は被写体、長押し中は元画像全体を表示します</p>
           </div>
 
-          <section class="x-export" aria-labelledby="x-export-title">
-            <div class="x-export-heading">
-              <div>
-                <p class="section-kicker">X向け・実験機能</p>
-                <h2 id="x-export-title">背景差で変わるPNG8</h2>
-              </div>
-            </div>
-            <p class="x-export-copy">
-              ONNXが抽出した被写体はカラーのまま保護し、背景を白色＋1bit透明ディザへ変換します。白では背景が消え、黒では隠し絵が現れます。
-            </p>
-            <div class="x-preview-grid" id="x-preview-grid" hidden>
-              <figure class="x-preview x-preview--light">
-                <canvas id="x-preview-light" aria-label="白背景でのX向け画像プレビュー"></canvas>
-                <figcaption>白背景（タップ前の想定）</figcaption>
-              </figure>
-              <figure class="x-preview x-preview--dark">
-                <canvas id="x-preview-dark" aria-label="黒背景でのX向け画像プレビュー"></canvas>
-                <figcaption>黒背景（表示変化の確認）</figcaption>
-              </figure>
-            </div>
-            <div class="x-export-actions">
-              <button id="x-preview-button" data-testid="x-preview-button" type="button" disabled>白／黒で確認</button>
-              <button id="x-save-button" data-testid="x-save-button" type="button" disabled>X向けPNG8を保存 ↓</button>
-            </div>
-            <p class="x-export-note">X側の変換仕様は変わるため効果は保証されません。PC版Xへ投稿する前に、保存画像の透明部分をご確認ください。</p>
-          </section>
-
           <p class="visually-hidden" id="status-message" role="status" aria-live="polite"></p>
         </section>
       </section>
     </main>
 
     <footer>
-      <span>かくし絵工房</span>
-      <span>画像は、あなたの端末の中だけに。</span>
+      <span>かくし絵工房 — 非商用の個人開発プロジェクト</span>
+      <span>
+        画像は、あなたの端末の中だけに。背景除去には
+        <a href="https://github.com/imgly/background-removal-js" target="_blank" rel="noreferrer">@imgly/background-removal（AGPL-3.0）</a>
+        を使用しています。
+      </span>
     </footer>
 
     <script type="module" src="/src/main.ts"></script>

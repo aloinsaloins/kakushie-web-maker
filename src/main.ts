@@ -1,6 +1,5 @@
 import { CanvasEditor, type Backdrop, type EditorSnapshot } from './editor'
 import { inspectImageAlpha, isUsableCutout, removeBackgroundOnDevice } from './backgroundRemoval'
-import { SAMPLE_ASSETS } from './sampleAssets'
 import type { XExportFormat } from './xExport'
 import './style.css'
 
@@ -27,8 +26,6 @@ const baseImageCard = element<HTMLLabelElement>('base-image-card')
 const hiddenImageCard = element<HTMLLabelElement>('hidden-image-card')
 const baseImageHelp = element<HTMLElement>('base-image-help')
 const hiddenImageHelp = element<HTMLElement>('hidden-image-help')
-const baseImageThumbnail = element<HTMLImageElement>('base-image-thumbnail')
-const hiddenImageThumbnail = element<HTMLImageElement>('hidden-image-thumbnail')
 const xPreviewButton = element<HTMLButtonElement>('x-preview-button')
 const xSaveButton = element<HTMLButtonElement>('x-save-button')
 const xFormat = element<HTMLSelectElement>('x-export-format')
@@ -38,21 +35,6 @@ const xPreviewDark = element<HTMLCanvasElement>('x-preview-dark')
 let selectedBaseFile: File | null = null
 let selectedHiddenFile: File | null = null
 let aiBusy = false
-let baseThumbnailUrl: string | null = null
-let hiddenThumbnailUrl: string | null = null
-
-const showThumbnail = (kind: 'base' | 'hidden', source: File | string | null): void => {
-  const image = kind === 'base' ? baseImageThumbnail : hiddenImageThumbnail
-  const previousUrl = kind === 'base' ? baseThumbnailUrl : hiddenThumbnailUrl
-  if (previousUrl) URL.revokeObjectURL(previousUrl)
-
-  const objectUrl = source instanceof File ? URL.createObjectURL(source) : null
-  if (kind === 'base') baseThumbnailUrl = objectUrl
-  else hiddenThumbnailUrl = objectUrl
-
-  image.hidden = source === null
-  image.src = objectUrl ?? (typeof source === 'string' ? source : '')
-}
 
 const showFileSelection = (
   card: HTMLLabelElement,
@@ -118,13 +100,11 @@ baseInput.addEventListener('change', (event) => {
   const file = (event.currentTarget as HTMLInputElement).files?.[0]
   if (file) {
     showFileSelection(baseImageCard, baseImageHelp, file.name, 'JPG / PNG / WebP')
-    showThumbnail('base', file)
     selectedBaseFile = file
     void runImageTask(() => editor.loadBaseFile(file), '表画像を読み込みました。隠し画像も選択してください')
   } else {
     selectedBaseFile = null
     showFileSelection(baseImageCard, baseImageHelp, null, 'JPG / PNG / WebP')
-    showThumbnail('base', null)
   }
 })
 
@@ -132,13 +112,11 @@ hiddenInput.addEventListener('change', (event) => {
   const file = (event.currentTarget as HTMLInputElement).files?.[0]
   if (file) {
     showFileSelection(hiddenImageCard, hiddenImageHelp, file.name, 'JPG / PNG / WebP')
-    showThumbnail('hidden', file)
     selectedHiddenFile = file
     void runImageTask(() => editor.loadHiddenFile(file), '隠し画像を読み込みました。2枚をONNXで切り抜けます')
   } else {
     selectedHiddenFile = null
     showFileSelection(hiddenImageCard, hiddenImageHelp, null, 'JPG / PNG / WebP')
-    showThumbnail('hidden', null)
   }
 })
 
@@ -149,8 +127,6 @@ element<HTMLButtonElement>('load-sample-button').addEventListener('click', () =>
   hiddenInput.value = ''
   showFileSelection(baseImageCard, baseImageHelp, '内蔵サンプル（猫）', 'JPG / PNG / WebP')
   showFileSelection(hiddenImageCard, hiddenImageHelp, '内蔵サンプル（うさぎ）', 'JPG / PNG / WebP')
-  showThumbnail('base', SAMPLE_ASSETS.base)
-  showThumbnail('hidden', SAMPLE_ASSETS.hidden)
   void runImageTask(() => editor.loadSample(), 'サンプルを読み込みました。長押しで猫からうさぎへ切り替わります')
 })
 
@@ -301,8 +277,4 @@ xSaveButton.addEventListener('click', async () => {
   }
 })
 
-window.addEventListener('beforeunload', () => {
-  if (baseThumbnailUrl) URL.revokeObjectURL(baseThumbnailUrl)
-  if (hiddenThumbnailUrl) URL.revokeObjectURL(hiddenThumbnailUrl)
-  editor.destroy()
-})
+window.addEventListener('beforeunload', () => editor.destroy())

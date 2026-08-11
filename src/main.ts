@@ -21,8 +21,11 @@ const aiProgress = element<HTMLProgressElement>('ai-progress')
 const aiProgressLabel = element<HTMLSpanElement>('ai-progress-label')
 const aiProgressOutput = element<HTMLOutputElement>('ai-progress-output')
 const baseInput = element<HTMLInputElement>('base-image-input')
+const hiddenInput = element<HTMLInputElement>('hidden-image-input')
 const baseImageCard = element<HTMLLabelElement>('base-image-card')
+const hiddenImageCard = element<HTMLLabelElement>('hidden-image-card')
 const baseImageHelp = element<HTMLElement>('base-image-help')
+const hiddenImageHelp = element<HTMLElement>('hidden-image-help')
 const xPreviewButton = element<HTMLButtonElement>('x-preview-button')
 const xSaveButton = element<HTMLButtonElement>('x-save-button')
 const xFormat = element<HTMLSelectElement>('x-export-format')
@@ -30,6 +33,7 @@ const xPreviewGrid = element<HTMLDivElement>('x-preview-grid')
 const xPreviewLight = element<HTMLCanvasElement>('x-preview-light')
 const xPreviewDark = element<HTMLCanvasElement>('x-preview-dark')
 let selectedBaseFile: File | null = null
+let selectedHiddenFile: File | null = null
 let aiBusy = false
 
 const showFileSelection = (
@@ -67,13 +71,13 @@ const syncUi = (snapshot: EditorSnapshot): void => {
   const hasContent = snapshot.hasBaseImage
   emptyState.hidden = hasContent
   emptyState.setAttribute('aria-hidden', String(hasContent))
-  saveButton.disabled = !snapshot.hasBaseImage
-  holdButton.disabled = !snapshot.hasForegroundImage
+  saveButton.disabled = !snapshot.hasHiddenForegroundImage
+  holdButton.disabled = !snapshot.hasForegroundImage || !snapshot.hasHiddenForegroundImage
   holdButton.setAttribute('aria-pressed', String(snapshot.revealing))
   canvasWrap.classList.toggle('is-revealing', snapshot.revealing)
-  const canProcessBase = selectedBaseFile !== null && snapshot.hasBaseImage
-  aiButton.disabled = aiBusy || !canProcessBase
-  const canExportX = snapshot.hasBaseImage && snapshot.hasForegroundImage
+  const canProcessPair = selectedBaseFile !== null && selectedHiddenFile !== null && snapshot.hasBaseImage && snapshot.hasHiddenImage
+  aiButton.disabled = aiBusy || !canProcessPair
+  const canExportX = snapshot.hasForegroundImage && snapshot.hasHiddenForegroundImage
   xPreviewButton.disabled = !canExportX
   xSaveButton.disabled = !canExportX
 }
@@ -97,23 +101,39 @@ baseInput.addEventListener('change', (event) => {
   if (file) {
     showFileSelection(baseImageCard, baseImageHelp, file.name, 'JPG / PNG / WebP')
     selectedBaseFile = file
-    void runImageTask(() => editor.loadBaseFile(file), 'ベース画像を読み込みました。AI切り抜きを利用できます')
+    void runImageTask(() => editor.loadBaseFile(file), '表画像を読み込みました。隠し画像も選択してください')
   } else {
     selectedBaseFile = null
     showFileSelection(baseImageCard, baseImageHelp, null, 'JPG / PNG / WebP')
   }
 })
 
+hiddenInput.addEventListener('change', (event) => {
+  const file = (event.currentTarget as HTMLInputElement).files?.[0]
+  if (file) {
+    showFileSelection(hiddenImageCard, hiddenImageHelp, file.name, 'JPG / PNG / WebP')
+    selectedHiddenFile = file
+    void runImageTask(() => editor.loadHiddenFile(file), '隠し画像を読み込みました。2枚をONNXで切り抜けます')
+  } else {
+    selectedHiddenFile = null
+    showFileSelection(hiddenImageCard, hiddenImageHelp, null, 'JPG / PNG / WebP')
+  }
+})
+
 element<HTMLButtonElement>('load-sample-button').addEventListener('click', () => {
   selectedBaseFile = null
+  selectedHiddenFile = null
   baseInput.value = ''
-  showFileSelection(baseImageCard, baseImageHelp, '内蔵サンプル（完成画像）', 'JPG / PNG / WebP')
-  void runImageTask(() => editor.loadSample(), 'サンプルを読み込みました。長押しで元画像全体を確認できます')
+  hiddenInput.value = ''
+  showFileSelection(baseImageCard, baseImageHelp, '内蔵サンプル（猫）', 'JPG / PNG / WebP')
+  showFileSelection(hiddenImageCard, hiddenImageHelp, '内蔵サンプル（うさぎ）', 'JPG / PNG / WebP')
+  void runImageTask(() => editor.loadSample(), 'サンプルを読み込みました。長押しで猫からうさぎへ切り替わります')
 })
 
 aiButton.addEventListener('click', async () => {
   const baseSource = selectedBaseFile
-  if (!baseSource || aiBusy) return
+  const hiddenSource = selectedHiddenFile
+  if (!baseSource || !hiddenSource || aiBusy) return
 
   aiBusy = true
   aiButton.disabled = true
@@ -122,29 +142,43 @@ aiButton.addEventListener('click', async () => {
   aiProgress.value = 0
   aiProgressOutput.value = '0%'
   aiProgressLabel.textContent = '軽量ONNXモデルを準備しています'
-  setStatus('ベース被写体のAI切り抜きを開始しました。初回はモデル取得に時間がかかります')
+  setStatus('2枚のAI切り抜きを開始しました。初回はモデル取得に時間がかかります')
 
   try {
-    const result = await removeBackgroundOnDevice(baseSource, ({ asset, percent }) => {
-      aiProgress.value = percent
-      aiProgressOutput.value = `${percent}%`
-      aiProgressLabel.textContent = asset.includes('model') ? '軽量ONNXモデルを取得中' : 'ベース被写体を切り抜き中'
+    const baseResult = await removeBackgroundOnDevice(baseSource, ({ asset, percent }) => {
+      const totalPercent = Math.round(percent / 2)
+      aiProgress.value = totalPercent
+      aiProgressOutput.value = `${totalPercent}%`
+      aiProgressLabel.textContent = asset.includes('model') ? '軽量ONNXモデルを取得中' : '表画像を切り抜き中'
     })
-    if (selectedBaseFile !== baseSource) {
-      throw new Error('ベース画像が処理中に変更されました。もう一度実行してください。')
+    if (selectedBaseFile !== baseSource || selectedHiddenFile !== hiddenSource) {
+      throw new Error('画像が処理中に変更されました。もう一度実行してください。')
     }
-    const alpha = await inspectImageAlpha(result)
+    const hiddenResult = await removeBackgroundOnDevice(hiddenSource, ({ percent }) => {
+      const totalPercent = 50 + Math.round(percent / 2)
+      aiProgress.value = totalPercent
+      aiProgressOutput.value = `${totalPercent}%`
+      aiProgressLabel.textContent = '隠し画像を切り抜き中'
+    })
+    if (selectedBaseFile !== baseSource || selectedHiddenFile !== hiddenSource) {
+      throw new Error('画像が処理中に変更されました。もう一度実行してください。')
+    }
+    const [baseAlpha, hiddenAlpha] = await Promise.all([
+      inspectImageAlpha(baseResult),
+      inspectImageAlpha(hiddenResult),
+    ])
     aiProgress.value = 100
     aiProgressOutput.value = '100%'
-    aiProgressLabel.textContent = 'ベース被写体の切り抜きが完了しました'
-    if (!isUsableCutout(alpha)) {
-      setStatus('AI切り抜き結果を利用できなかったため元画像を保持しました。別の写真をお試しください')
+    aiProgressLabel.textContent = '2枚の切り抜きが完了しました'
+    if (!isUsableCutout(baseAlpha) || !isUsableCutout(hiddenAlpha)) {
+      setStatus('切り抜けない画像があったため結果を適用しませんでした。人物・ペット・物体が明確な写真をお試しください', true)
     } else {
-      await editor.loadForegroundBlob(result)
-      setStatus('ONNXで被写体マスクを作成しました。長押しで元画像全体を確認できます')
+      await editor.loadForegroundBlob(baseResult)
+      await editor.loadHiddenForegroundBlob(hiddenResult)
+      setStatus('ONNXで2枚を切り抜きました。長押しで隠し画像へ切り替わります')
     }
   } catch (error) {
-    setStatus(error instanceof Error ? `AI切り抜きに失敗しました: ${error.message}` : 'AI切り抜きに失敗しました。', true)
+    setStatus(error instanceof Error ? `ONNX切り抜きに失敗しました: ${error.message}` : 'ONNX切り抜きに失敗しました。', true)
   } finally {
     aiBusy = false
     aiButton.removeAttribute('aria-busy')
@@ -198,12 +232,12 @@ saveButton.addEventListener('click', async () => {
     saveButton.disabled = true
     editor.setRevealing(true)
     await editor.downloadPng(`kakushie-${new Date().toISOString().slice(0, 10)}.png`)
-    setStatus('元画像全体の完成PNGを保存しました')
+    setStatus('隠し画像の切り抜きPNGを保存しました')
   } catch (error) {
     setStatus(error instanceof Error ? error.message : 'PNGを保存できませんでした。', true)
   } finally {
     editor.setRevealing(wasRevealing)
-    saveButton.disabled = !editor.getSnapshot().hasBaseImage
+    saveButton.disabled = !editor.getSnapshot().hasHiddenForegroundImage
   }
 })
 
@@ -239,7 +273,7 @@ xSaveButton.addEventListener('click', async () => {
     setStatus(error instanceof Error ? error.message : 'X向けPNGを保存できませんでした。', true)
   } finally {
     const snapshot = editor.getSnapshot()
-    xSaveButton.disabled = !snapshot.hasBaseImage || !snapshot.hasForegroundImage
+    xSaveButton.disabled = !snapshot.hasForegroundImage || !snapshot.hasHiddenForegroundImage
   }
 })
 

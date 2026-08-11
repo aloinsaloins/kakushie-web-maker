@@ -36,7 +36,7 @@ test('sample loading enables preview controls and hides the empty state', async 
   expect(canvasSize).toEqual({ width: 1200, height: 1200 })
 })
 
-test('the completed image enables ONNX subject-mask processing', async ({ page }) => {
+test('two selected images enable ONNX subject-mask processing', async ({ page }) => {
   await page.getByTestId('base-image-input').setInputFiles({
     name: 'self-authored.png',
     mimeType: 'image/png',
@@ -47,12 +47,18 @@ test('the completed image enables ONNX subject-mask processing', async ({ page }
   await expect(page.getByTestId('base-image-dropzone')).toHaveClass(/is-selected/)
   await expect(page.getByTestId('base-image-dropzone').locator('.upload-action')).toHaveText('変更')
 
-  await expect(page.locator('#status-message')).toContainText('AI切り抜きを利用できます')
-  await expect(page.getByTestId('ai-cutout-button')).toBeEnabled()
+  await expect(page.locator('#status-message')).toContainText('隠し画像も選択してください')
+  await expect(page.getByTestId('ai-cutout-button')).toBeDisabled()
   await expect(page.locator('#ai-progress-wrap')).toBeHidden()
 
-  await expect(page.getByTestId('overlay-image-input')).toHaveCount(0)
-  await expect(page.getByTestId('ai-cutout-button')).toHaveText(/被写体を自動認識/)
+  await page.getByTestId('hidden-image-input').setInputFiles({
+    name: 'hidden-subject.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64'),
+  })
+  await expect(page.locator('#hidden-image-help')).toHaveText('選択: hidden-subject.png')
+  await expect(page.getByTestId('hidden-image-dropzone')).toHaveClass(/is-selected/)
+  await expect(page.getByTestId('ai-cutout-button')).toHaveText(/2枚をONNXで切り抜く/)
   await expect(page.getByTestId('ai-cutout-button')).toBeEnabled()
 })
 
@@ -99,7 +105,7 @@ test('PNG save downloads the rendered image', async ({ page }) => {
   const download = await downloadPromise
 
   expect(download.suggestedFilename()).toMatch(/^kakushie-\d{4}-\d{2}-\d{2}\.png$/)
-  await expect(page.locator('#status-message')).toHaveText('元画像全体の完成PNGを保存しました')
+  await expect(page.locator('#status-message')).toHaveText('隠し画像の切り抜きPNGを保存しました')
   await expect(page.getByTestId('save-png-button')).toBeEnabled()
 })
 

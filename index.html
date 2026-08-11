@@ -26,10 +26,10 @@
 
     <main class="app-shell">
       <section class="intro" aria-labelledby="page-title">
-        <p class="eyebrow">1枚から、もうひとつの見え方へ</p>
+        <p class="eyebrow">2枚をONNXで切り抜き、もうひとつの見え方へ</p>
         <h1 id="page-title">画像の中に、<br /><em>そっと景色を隠す。</em></h1>
         <p class="intro-copy">
-          隠したい内容を含む完成画像を読み込み、ONNXが被写体を自動認識。長押し前後の見え方を確認できます。
+          表画像と隠し画像を読み込み、ONNXが両方の被写体を自動認識。長押しで画像が切り替わります。
         </p>
       </section>
 
@@ -47,8 +47,8 @@
             <label class="upload-card" id="base-image-card" for="base-image-input" data-testid="base-image-dropzone">
               <span class="upload-icon" aria-hidden="true">＋</span>
               <span class="upload-copy">
-                <strong>完成画像</strong>
-                <small id="base-image-help" aria-live="polite">隠したい内容を含む JPG / PNG / WebP</small>
+                <strong>表画像</strong>
+                <small id="base-image-help" aria-live="polite">通常時に見せる人物・ペット・物体</small>
               </span>
               <span class="upload-action">選択</span>
             </label>
@@ -59,6 +59,22 @@
               type="file"
               accept="image/png,image/jpeg,image/webp"
               aria-describedby="base-image-help"
+            />
+            <label class="upload-card" id="hidden-image-card" for="hidden-image-input" data-testid="hidden-image-dropzone">
+              <span class="upload-icon upload-icon--layer" aria-hidden="true">＋</span>
+              <span class="upload-copy">
+                <strong>隠し画像</strong>
+                <small id="hidden-image-help" aria-live="polite">長押しで見せる人物・ペット・物体</small>
+              </span>
+              <span class="upload-action">選択</span>
+            </label>
+            <input
+              class="visually-hidden"
+              id="hidden-image-input"
+              data-testid="hidden-image-input"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              aria-describedby="hidden-image-help"
             />
             <p class="file-path-note">選択後にファイル名を表示します。ブラウザの保護仕様により、端末内のフルパスは取得・表示されません。</p>
           </div>
@@ -71,8 +87,8 @@
             <div class="ai-cutout-heading">
               <span class="ai-chip">ONNX</span>
               <div>
-                <strong id="ai-cutout-title">AIで被写体マスクを作る</strong>
-                <small>人物・ペットをタップ前から表示</small>
+                <strong id="ai-cutout-title">2枚の被写体を自動切り抜き</strong>
+                <small>背景を除き、表と隠し画像を切り替え</small>
               </div>
             </div>
             <button
@@ -82,13 +98,13 @@
               type="button"
               disabled
             >
-              <span aria-hidden="true">✂</span> 被写体を自動認識
+              <span aria-hidden="true">✂</span> 2枚をONNXで切り抜く
             </button>
             <div class="ai-progress" id="ai-progress-wrap" hidden>
               <div><span id="ai-progress-label">モデルを準備しています</span><output id="ai-progress-output">0%</output></div>
               <progress id="ai-progress" data-testid="ai-progress" max="100" value="0">0%</progress>
             </div>
-            <p>元画像全体は長押し時に表示されます。画像は送信されません。初回のみ軽量ONNXモデル（約40MB）とWASMを取得します。</p>
+            <p>人物・ペット・物体が明確な写真に適しています。画像は送信されません。初回のみ軽量ONNXモデル（約40MB）とWASMを取得します。</p>
           </div>
 
           <div class="panel-divider" aria-hidden="true"></div>
@@ -104,7 +120,7 @@
           <div class="range-controls">
             <div class="range-field range-field--accent">
               <div class="range-label">
-                <label for="reveal-strength">背景を隠す強さ</label>
+                <label for="reveal-strength">X向け隠し画像の透明化</label>
                 <output id="reveal-strength-output" for="reveal-strength">100%</output>
               </div>
               <input id="reveal-strength" data-testid="reveal-strength" type="range" min="0" max="100" value="100" />
@@ -145,7 +161,7 @@
               width="1200"
               height="800"
               tabindex="0"
-              aria-label="ONNX被写体マスクと元画像全体のプレビュー"
+              aria-label="ONNXで切り抜いた表画像と隠し画像のプレビュー"
             ></canvas>
             <div class="empty-state" id="empty-state" aria-hidden="true">
               <span class="empty-state-art"><i></i><i></i></span>
@@ -163,9 +179,9 @@
               aria-describedby="hold-preview-help"
             >
               <span class="hold-ring" aria-hidden="true"><i></i></span>
-              <span><strong>押している間だけ全体表示</strong><small id="hold-preview-help">タップ後の元画像を確認</small></span>
+              <span><strong>押している間だけ隠し画像</strong><small id="hold-preview-help">ONNXで切り抜いた2枚を切り替え</small></span>
             </button>
-            <p class="canvas-hint"><span aria-hidden="true">↗</span> 通常時は被写体、長押し中は元画像全体を表示します</p>
+            <p class="canvas-hint"><span aria-hidden="true">↗</span> 通常時は表画像、長押し中は隠し画像を表示します</p>
           </div>
 
           <section class="x-export" aria-labelledby="x-export-title">
@@ -183,7 +199,7 @@
               </label>
             </div>
             <p class="x-export-copy">
-              ONNXが抽出した被写体以外を2値透明に変換します。下の白／黒背景で差が出れば、投稿前のローカル確認は成功です。
+              ONNXが抽出した表画像を保護し、隠し画像を2値透明に変換します。白／黒背景で差を確認できます。
             </p>
             <div class="x-preview-grid" id="x-preview-grid" hidden>
               <figure class="x-preview x-preview--light">

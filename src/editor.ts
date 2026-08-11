@@ -1,6 +1,6 @@
 import { SAMPLE_ASSETS } from './sampleAssets'
 import { type Backdrop, type EditorSnapshot } from './types'
-import { applyXTransparencyEffect, encodePng8, type XExportFormat } from './xExport'
+import { applyXTransparencyEffect, encodePng8 } from './xExport'
 
 export interface CanvasEditorOptions {
   onChange?: (snapshot: EditorSnapshot) => void
@@ -181,18 +181,12 @@ export class CanvasEditor {
     )
   }
 
-  async toXEffectPngBlob(format: XExportFormat = 'png8'): Promise<Blob> {
-    const image = this.createXEffectImageData()
-    if (format === 'png8') return await encodePng8(image)
-    const output = this.makeOffscreenCanvas()
-    const context = output.getContext('2d')
-    if (!context) throw new Error('X向け画像を作成できませんでした。')
-    context.putImageData(image, 0, 0)
-    return await this.canvasToBlob(output)
+  async toXEffectPngBlob(): Promise<Blob> {
+    return await encodePng8(this.createXEffectImageData())
   }
 
-  async downloadXEffectPng(format: XExportFormat = 'png8', filename = 'kakushie-x.png'): Promise<void> {
-    const blob = await this.toXEffectPngBlob(format)
+  async downloadXEffectPng(filename = 'kakushie-x-png8.png'): Promise<void> {
+    const blob = await this.toXEffectPngBlob()
     this.downloadBlob(blob, filename)
   }
 
@@ -229,15 +223,6 @@ export class CanvasEditor {
     canvas.width = this.canvas.width
     canvas.height = this.canvas.height
     return canvas
-  }
-
-  private async canvasToBlob(canvas: HTMLCanvasElement): Promise<Blob> {
-    return await new Promise<Blob>((resolve, reject) => {
-      canvas.toBlob((blob) => {
-        if (blob) resolve(blob)
-        else reject(new Error('PNG export failed.'))
-      }, 'image/png')
-    })
   }
 
   private downloadBlob(blob: Blob, filename: string): void {

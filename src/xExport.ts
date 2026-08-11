@@ -1,5 +1,3 @@
-export type XExportFormat = 'png8' | 'rgba'
-
 export interface XEffectOptions {
   brightness?: number
   transparentRatio?: number
@@ -99,7 +97,7 @@ const joinBytes = (parts: Uint8Array[]): Uint8Array => {
 
 export const encodePng8 = async (image: ImageData): Promise<Blob> => {
   if (typeof CompressionStream === 'undefined') {
-    throw new Error('このブラウザはPNG8圧縮に対応していません。RGBAを選んでください。')
+    throw new Error('このブラウザはPNG8圧縮に対応していません。')
   }
 
   // One transparent entry plus a compact 7 x 8 x 4 RGB palette (225 entries total).

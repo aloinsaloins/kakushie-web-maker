@@ -1,7 +1,6 @@
 import { CanvasEditor, type Backdrop, type EditorSnapshot } from './editor'
 import { inspectImageAlpha, isUsableCutout, removeBackgroundOnDevice } from './backgroundRemoval'
 import { SAMPLE_ASSETS } from './sampleAssets'
-import type { XExportFormat } from './xExport'
 import './style.css'
 
 const element = <T extends HTMLElement>(id: string): T => {
@@ -27,7 +26,6 @@ const baseImageHelp = element<HTMLElement>('base-image-help')
 const baseImageThumbnail = element<HTMLImageElement>('base-image-thumbnail')
 const xPreviewButton = element<HTMLButtonElement>('x-preview-button')
 const xSaveButton = element<HTMLButtonElement>('x-save-button')
-const xFormat = element<HTMLSelectElement>('x-export-format')
 const xPreviewGrid = element<HTMLDivElement>('x-preview-grid')
 const xPreviewLight = element<HTMLCanvasElement>('x-preview-light')
 const xPreviewDark = element<HTMLCanvasElement>('x-preview-dark')
@@ -245,9 +243,8 @@ xSaveButton.addEventListener('click', async () => {
   try {
     xSaveButton.disabled = true
     updateXPreviews()
-    const format = xFormat.value as XExportFormat
-    await editor.downloadXEffectPng(format, `kakushie-x-${format}-${new Date().toISOString().slice(0, 10)}.png`)
-    setStatus(`${format === 'png8' ? 'PNG8' : 'RGBA'}形式のX向け透過PNGを保存しました`)
+    await editor.downloadXEffectPng(`kakushie-x-png8-${new Date().toISOString().slice(0, 10)}.png`)
+    setStatus('PNG8形式のX向け透過PNGを保存しました')
   } catch (error) {
     setStatus(error instanceof Error ? error.message : 'X向けPNGを保存できませんでした。', true)
   } finally {

@@ -74,11 +74,13 @@ describe('X transparency effect', () => {
 
     expect(new Set(alpha)).toEqual(new Set([0, 255]))
     expect(alpha.filter((value) => value === 255)).toHaveLength(8)
-    expect(colors.every((value) => value === 255)).toBe(true)
+    expect(colors.every((value) => value === 128)).toBe(true)
   })
 
-  it('uses the deterministic 4x4 Bayer pattern for 50% luminance', () => {
-    const composite = imageData(4, 4, () => [128, 128, 128, 255])
+  it('uses the deterministic 4x4 Bayer pattern at 50% regardless of color luminance', () => {
+    const composite = imageData(4, 4, (x, y) => (
+      (x + y) % 2 === 0 ? [8, 16, 32, 255] : [255, 255, 255, 255]
+    ))
     const background = imageData(4, 4, () => [0, 0, 0, 255])
 
     const result = applyXTransparencyEffect(composite, background, undefined, { exposure: 1 })
@@ -94,7 +96,7 @@ describe('X transparency effect', () => {
     ])
   })
 
-  it('keeps fully opaque foreground pixels unchanged while whitening the hidden area', () => {
+  it('keeps fully opaque foreground pixels unchanged while preserving hidden-area color', () => {
     const composite = imageData(2, 1, (x) => x === 0
       ? [100, 120, 140, 255]
       : [32, 32, 32, 255])
@@ -104,7 +106,19 @@ describe('X transparency effect', () => {
     const result = applyXTransparencyEffect(composite, background, foreground, { exposure: 1 })
 
     expect(Array.from(result.data.slice(0, 4))).toEqual([100, 120, 140, 255])
-    expect(Array.from(result.data.slice(4, 8))).toEqual([255, 255, 255, 0])
+    expect(Array.from(result.data.slice(4, 8))).toEqual([32, 32, 32, 0])
+  })
+
+  it('matches the reference 1.5x color boost in the hidden area', () => {
+    const composite = imageData(2, 1, (x) => x === 0
+      ? [128, 128, 128, 255]
+      : [0, 255, 0, 255])
+    const background = imageData(2, 1, () => [0, 0, 0, 255])
+
+    const result = applyXTransparencyEffect(composite, background)
+
+    expect(Array.from(result.data.slice(0, 4))).toEqual([192, 192, 192, 255])
+    expect(Array.from(result.data.slice(4, 8))).toEqual([0, 255, 0, 0])
   })
 
   it('keeps visually opaque ONNX foreground pixels whose alpha is 254', () => {

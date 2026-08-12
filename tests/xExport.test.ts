@@ -107,6 +107,16 @@ describe('X transparency effect', () => {
     expect(Array.from(result.data.slice(4, 8))).toEqual([255, 255, 255, 0])
   })
 
+  it('keeps visually opaque ONNX foreground pixels whose alpha is 254', () => {
+    const composite = imageData(1, 1, () => [214, 136, 53, 255])
+    const background = imageData(1, 1, () => [255, 255, 255, 1])
+    const foreground = imageData(1, 1, () => [214, 136, 53, 254])
+
+    const result = applyXTransparencyEffect(composite, background, foreground, { exposure: 1 })
+
+    expect(Array.from(result.data)).toEqual([214, 136, 53, 255])
+  })
+
   it('rejects background and foreground masks with mismatched dimensions', () => {
     const composite = imageData(2, 2, () => [0, 0, 0, 255])
     const wrongSize = imageData(1, 1, () => [0, 0, 0, 255])

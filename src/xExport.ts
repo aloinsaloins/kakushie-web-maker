@@ -34,7 +34,12 @@ export const applyXTransparencyEffect = (
     for (let x = 0; x < composite.width; x += 1) {
       const offset = (y * composite.width + x) * 4
       const foregroundAlpha = foregroundMask?.data[offset + 3] ?? 0
-      const maskStrength = (backgroundMask.data[offset + 3] / 255) * (1 - foregroundAlpha / 255)
+      // ONNX cutouts commonly use 254 rather than 255 for pixels that are visually opaque.
+      // Treat the mask as binary here; even a tiny positive effect would otherwise replace
+      // the original subject color with a transparent/white dither pixel.
+      if (foregroundAlpha >= 128) continue
+
+      const maskStrength = backgroundMask.data[offset + 3] / 255
       if (maskStrength <= 0) continue
 
       const luminance = (

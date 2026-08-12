@@ -1,0 +1,5 @@
+step 1 action: ONNX切り抜き後の通常プレビュー中央画素=[214,136,53,255]
+step 2 action: 保存PNG8の有色被写体画素=178052, 使用パレット色数=56
+step 3 action: PNG構造 colorType=3, chunks=IHDR,PLTE,tRNS,IDAT,IEND
+FINAL_RESPONSE: 修正後PNG8=D:\git\kakushie-web-maker\webwright\png8-mask-regression\final_runs\run_1\kakushie-x-png8-fixed.png; 猫の有色画素=178052; PNG color type=3
+step 4 action: unit tests 18件成功、TypeScript/Vite build成功

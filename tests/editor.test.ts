@@ -92,18 +92,16 @@ describe('CanvasEditor', () => {
   })
 
   it('clamps reveal strength and changes backdrop state', () => {
-    const { canvas, context } = makeCanvas()
+    const { canvas } = makeCanvas()
     const editor = new CanvasEditor(canvas)
 
     editor.setRevealStrength(4)
     editor.setBackdrop('dark')
     expect(editor.getSnapshot()).toMatchObject({ revealStrength: 1, backdrop: 'dark' })
-    expect(context.fillStyle).toBe('#141519')
 
     editor.setRevealStrength(-2)
-    editor.setBackdrop('checker')
-    expect(editor.getSnapshot()).toMatchObject({ revealStrength: 0, backdrop: 'checker' })
-    expect(context.fillRect.mock.calls.length).toBeGreaterThan(2)
+    editor.setBackdrop('light')
+    expect(editor.getSnapshot()).toMatchObject({ revealStrength: 0, backdrop: 'light' })
   })
 
   it('resets all editable state to defaults and emits the new snapshot', () => {
@@ -111,7 +109,7 @@ describe('CanvasEditor', () => {
     const onChange = vi.fn()
     const editor = new CanvasEditor(canvas, { onChange })
     editor.setRevealStrength(0.25)
-    editor.setBackdrop('checker')
+    editor.setBackdrop('dark')
     editor.setRevealing(true)
 
     editor.reset()

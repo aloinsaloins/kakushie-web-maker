@@ -5,6 +5,7 @@ import { applyXTransparencyEffect, encodePng8 } from './xExport'
 export interface CanvasEditorOptions {
   onChange?: (snapshot: EditorSnapshot) => void
   maxDimension?: number
+  revealCanvas?: HTMLCanvasElement
 }
 
 type LoadedImage = CanvasImageSource & { width: number; height: number }
@@ -16,6 +17,8 @@ export class CanvasEditor {
   readonly canvas: HTMLCanvasElement
 
   private readonly context: CanvasRenderingContext2D
+  private readonly revealCanvas?: HTMLCanvasElement
+  private readonly revealContext?: CanvasRenderingContext2D
   private readonly maxDimension: number
   private onChange?: (snapshot: EditorSnapshot) => void
   private revealStrength = 1
@@ -30,6 +33,11 @@ export class CanvasEditor {
 
     this.canvas = canvas
     this.context = context
+    this.revealCanvas = options.revealCanvas
+    this.revealContext = options.revealCanvas?.getContext('2d') ?? undefined
+    if (options.revealCanvas && !this.revealContext) {
+      throw new Error('2D Canvas is not supported in this browser.')
+    }
     this.maxDimension = Math.max(256, options.maxDimension ?? 1800)
     this.onChange = options.onChange
 
@@ -103,12 +111,22 @@ export class CanvasEditor {
   }
 
   render(): void {
-    const { context: ctx, canvas } = this
+    this.renderPreview(this.context, this.canvas, this.revealing)
+    if (this.revealCanvas && this.revealContext) {
+      this.renderPreview(this.revealContext, this.revealCanvas, true)
+    }
+  }
+
+  private renderPreview(
+    ctx: CanvasRenderingContext2D,
+    canvas: HTMLCanvasElement,
+    revealing: boolean,
+  ): void {
     ctx.save()
     ctx.clearRect(0, 0, canvas.width, canvas.height)
-    this.drawBackdrop(ctx)
+    this.drawBackdrop(ctx, canvas)
     if (this.foregroundImage) {
-      if (this.revealing && this.baseImage) {
+      if (revealing && this.baseImage) {
         ctx.drawImage(this.baseImage, 0, 0, canvas.width, canvas.height)
       } else {
         if (this.baseImage && this.revealStrength < 1) {
@@ -220,22 +238,10 @@ export class CanvasEditor {
     this.onChange?.(this.getSnapshot())
   }
 
-  private drawBackdrop(ctx: CanvasRenderingContext2D): void {
-    const { width, height } = this.canvas
-    if (this.backdrop !== 'checker') {
-      ctx.fillStyle = this.backdrop === 'dark' ? '#141519' : '#ffffff'
-      ctx.fillRect(0, 0, width, height)
-      return
-    }
-    const size = Math.max(16, Math.round(Math.min(width, height) / 32))
-    ctx.fillStyle = '#f4f4f4'
+  private drawBackdrop(ctx: CanvasRenderingContext2D, canvas: HTMLCanvasElement): void {
+    const { width, height } = canvas
+    ctx.fillStyle = this.backdrop === 'dark' ? '#141519' : '#ffffff'
     ctx.fillRect(0, 0, width, height)
-    ctx.fillStyle = '#d8d8d8'
-    for (let y = 0; y < height; y += size) {
-      for (let x = (y / size) % 2 === 0 ? 0 : size; x < width; x += size * 2) {
-        ctx.fillRect(x, y, size, size)
-      }
-    }
   }
 
   private makeOffscreenCanvas(): HTMLCanvasElement {
@@ -249,6 +255,10 @@ export class CanvasEditor {
     const ratio = Math.min(1, this.maxDimension / Math.max(image.width, image.height))
     this.canvas.width = Math.max(1, Math.round(image.width * ratio))
     this.canvas.height = Math.max(1, Math.round(image.height * ratio))
+    if (this.revealCanvas) {
+      this.revealCanvas.width = this.canvas.width
+      this.revealCanvas.height = this.canvas.height
+    }
   }
 
   private replaceImage(kind: 'base' | 'foreground', image: LoadedImage | null): void {

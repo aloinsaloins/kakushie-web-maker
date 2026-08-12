@@ -1,4 +1,4 @@
-export type Backdrop = 'light' | 'dark' | 'checker'
+export type Backdrop = 'light' | 'dark'
 
 export interface EditorSnapshot {
   revealStrength: number

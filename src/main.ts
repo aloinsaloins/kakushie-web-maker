@@ -10,10 +10,11 @@ const element = <T extends HTMLElement>(id: string): T => {
 }
 
 const canvas = element<HTMLCanvasElement>('editor-canvas')
+const revealCanvas = element<HTMLCanvasElement>('reveal-canvas')
 const canvasWrap = element<HTMLDivElement>('canvas-wrap')
+const revealCanvasWrap = element<HTMLDivElement>('reveal-canvas-wrap')
 const emptyState = element<HTMLDivElement>('empty-state')
 const statusMessage = element<HTMLParagraphElement>('status-message')
-const holdButton = element<HTMLButtonElement>('hold-preview-button')
 const saveButton = element<HTMLButtonElement>('save-png-button')
 const aiButton = element<HTMLButtonElement>('ai-cutout-button')
 const aiProgressWrap = element<HTMLDivElement>('ai-progress-wrap')
@@ -71,16 +72,13 @@ const syncUi = (snapshot: EditorSnapshot): void => {
   const hasContent = snapshot.hasBaseImage
   emptyState.hidden = hasContent
   emptyState.setAttribute('aria-hidden', String(hasContent))
-  holdButton.disabled = !snapshot.hasForegroundImage
   saveButton.disabled = !snapshot.hasBaseImage || !snapshot.hasForegroundImage
-  holdButton.setAttribute('aria-pressed', String(snapshot.revealing))
-  canvasWrap.classList.toggle('is-revealing', snapshot.revealing)
   const canProcessBase = selectedBaseFile !== null && snapshot.hasBaseImage
   aiButton.disabled = aiBusy || !canProcessBase
 }
 
-const editor = new CanvasEditor(canvas, { onChange: syncUi })
-editor.setBackdrop('checker')
+const editor = new CanvasEditor(canvas, { onChange: syncUi, revealCanvas })
+editor.setBackdrop('light')
 
 const runImageTask = async (task: () => Promise<void>, success: string): Promise<void> => {
   try {
@@ -171,29 +169,12 @@ document.querySelectorAll<HTMLInputElement>('input[name="backdrop"]').forEach((i
     if (!input.checked) return
     const backdrop = input.value as Backdrop
     editor.setBackdrop(backdrop)
-    canvasWrap.classList.remove('backdrop-light', 'backdrop-dark', 'backdrop-checker')
+    canvasWrap.classList.remove('backdrop-light', 'backdrop-dark')
+    revealCanvasWrap.classList.remove('backdrop-light', 'backdrop-dark')
     canvasWrap.classList.add(`backdrop-${backdrop}`)
+    revealCanvasWrap.classList.add(`backdrop-${backdrop}`)
   })
 })
-
-const reveal = (): void => editor.setRevealing(true)
-const conceal = (): void => editor.setRevealing(false)
-holdButton.addEventListener('pointerdown', reveal)
-holdButton.addEventListener('pointerup', conceal)
-holdButton.addEventListener('pointercancel', conceal)
-holdButton.addEventListener('pointerleave', conceal)
-holdButton.addEventListener('contextmenu', (event) => event.preventDefault())
-holdButton.addEventListener('keydown', (event) => {
-  if (event.key === ' ' || event.key === 'Enter') {
-    event.preventDefault()
-    reveal()
-  }
-})
-holdButton.addEventListener('keyup', (event) => {
-  if (event.key === ' ' || event.key === 'Enter') conceal()
-})
-window.addEventListener('pointerup', conceal)
-window.addEventListener('blur', conceal)
 
 window.addEventListener('beforeunload', () => {
   if (baseThumbnailUrl) URL.revokeObjectURL(baseThumbnailUrl)

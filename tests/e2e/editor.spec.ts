@@ -14,12 +14,13 @@ test('initial state is ready for local image editing', async ({ page }) => {
   await expect(page.getByText('ここに画像が表示されます')).toBeVisible()
   await expect(page.getByTestId('save-png-button')).toBeDisabled()
   await expect(page.getByTestId('reset-button')).toHaveCount(0)
-  await expect(page.getByTestId('hold-preview-button')).toBeDisabled()
+  await expect(page.getByTestId('hold-preview-button')).toHaveCount(0)
   await expect(page.getByTestId('ai-cutout-button')).toBeDisabled()
   await expect(page.getByTestId('x-export-format')).toHaveCount(0)
   await expect(page.getByTestId('save-png-button')).toContainText('X向けPNG8')
-  await expect(page.locator('#backdrop-checker')).toBeChecked()
-  await expect(page.getByTestId('canvas-wrap')).toHaveClass(/backdrop-checker/)
+  await expect(page.locator('#backdrop-light')).toBeChecked()
+  await expect(page.locator('#backdrop-checker')).toHaveCount(0)
+  await expect(page.getByTestId('canvas-wrap')).toHaveClass(/backdrop-light/)
   await expect(page.locator('#status-message')).toHaveText('')
 })
 
@@ -29,13 +30,19 @@ test('sample loading enables preview controls and hides the empty state', async 
   await expect(page.locator('#empty-state')).toHaveAttribute('aria-hidden', 'true')
   await expect(page.locator('#empty-state')).toHaveAttribute('hidden', '')
   await expect(page.locator('#empty-state')).toBeHidden()
-  await expect(page.getByTestId('hold-preview-button')).toBeEnabled()
+  await expect(page.getByText('通常の状態')).toBeVisible()
+  await expect(page.getByText('Xでタップした状態')).toBeVisible()
   await expect(page.getByTestId('ai-cutout-button')).toBeDisabled()
   const canvasSize = await page.getByTestId('editor-canvas').evaluate((canvas: HTMLCanvasElement) => ({
     width: canvas.width,
     height: canvas.height,
   }))
   expect(canvasSize).toEqual({ width: 1200, height: 1200 })
+  const revealCanvasSize = await page.getByTestId('reveal-canvas').evaluate((canvas: HTMLCanvasElement) => ({
+    width: canvas.width,
+    height: canvas.height,
+  }))
+  expect(revealCanvasSize).toEqual({ width: 1200, height: 1200 })
 })
 
 test('the completed image enables ONNX subject-mask processing', async ({ page }) => {
@@ -92,28 +99,21 @@ test('the completed image can be saved as an X-compatible transparent PNG8', asy
   await expect(page.locator('#status-message')).toContainText('X向け透過PNG8を保存しました')
 })
 
-test('light, dark, and checker backdrops can be selected', async ({ page }) => {
+test('light and dark backdrops can be selected', async ({ page }) => {
   const canvasWrap = page.getByTestId('canvas-wrap')
 
-  for (const backdrop of ['light', 'dark', 'checker'] as const) {
+  for (const backdrop of ['light', 'dark'] as const) {
     await page.locator(`#backdrop-${backdrop}`).check()
     await expect(page.locator(`#backdrop-${backdrop}`)).toBeChecked()
     await expect(canvasWrap).toHaveClass(new RegExp(`backdrop-${backdrop}`))
   }
 })
 
-test('hold preview reports pressed state only while the pointer is held', async ({ page }) => {
+test('normal and tapped states are displayed simultaneously', async ({ page }) => {
   await loadSample(page)
-  const holdButton = page.getByTestId('hold-preview-button')
-
-  await expect(holdButton).toHaveAttribute('aria-pressed', 'false')
-  await holdButton.dispatchEvent('pointerdown', { button: 0, pointerId: 1 })
-  await expect(holdButton).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByTestId('canvas-wrap')).toHaveClass(/is-revealing/)
-
-  await holdButton.dispatchEvent('pointerup', { button: 0, pointerId: 1 })
-  await expect(holdButton).toHaveAttribute('aria-pressed', 'false')
-  await expect(page.getByTestId('canvas-wrap')).not.toHaveClass(/is-revealing/)
+  const normal = await page.getByTestId('editor-canvas').evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+  const tapped = await page.getByTestId('reveal-canvas').evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+  expect(normal).not.toBe(tapped)
 })
 
 test.describe('mobile viewport', () => {
@@ -131,12 +131,11 @@ test.describe('mobile viewport', () => {
     await page.locator('#backdrop-dark').check()
     await expect(page.getByTestId('canvas-wrap')).toHaveClass(/backdrop-dark/)
 
-    const holdButton = page.getByTestId('hold-preview-button')
-    await holdButton.scrollIntoViewIfNeeded()
-    await holdButton.dispatchEvent('pointerdown', { pointerId: 2 })
-    await expect(holdButton).toHaveAttribute('aria-pressed', 'true')
-    await holdButton.dispatchEvent('pointerup', { pointerId: 2 })
-    await expect(holdButton).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.getByTestId('preview-comparison')).toBeVisible()
+    const previewColumns = await page.getByTestId('preview-comparison').evaluate((element) => (
+      getComputedStyle(element).gridTemplateColumns.split(' ').length
+    ))
+    expect(previewColumns).toBe(2)
 
     const documentWidth = await page.evaluate(() => document.documentElement.scrollWidth)
     expect(documentWidth).toBeLessThanOrEqual(390)

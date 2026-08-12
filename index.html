@@ -117,7 +117,7 @@
             <fieldset class="backdrop-switcher" data-testid="backdrop-switcher">
               <legend class="visually-hidden">キャンバスの背景</legend>
               <label for="backdrop-light" title="ライト背景">
-                <input id="backdrop-light" type="radio" name="backdrop" value="light" />
+                <input id="backdrop-light" type="radio" name="backdrop" value="light" checked />
                 <span class="swatch swatch--light" aria-hidden="true"></span>
                 <span>ライト</span>
               </label>
@@ -126,42 +126,44 @@
                 <span class="swatch swatch--dark" aria-hidden="true"></span>
                 <span>ダーク</span>
               </label>
-              <label for="backdrop-checker" title="市松背景">
-                <input id="backdrop-checker" type="radio" name="backdrop" value="checker" checked />
-                <span class="swatch swatch--checker" aria-hidden="true"></span>
-                <span>市松</span>
-              </label>
             </fieldset>
           </div>
 
-          <div class="canvas-wrap backdrop-checker" id="canvas-wrap" data-testid="canvas-wrap">
-            <canvas
-              id="editor-canvas"
-              data-testid="editor-canvas"
-              width="1200"
-              height="800"
-              tabindex="0"
-              aria-label="ONNX被写体マスクと元画像全体のプレビュー"
-            ></canvas>
-            <div class="empty-state" id="empty-state" aria-hidden="true">
-              <span class="empty-state-art"><i></i><i></i></span>
-              <strong>ここに画像が表示されます</strong>
-              <small>左の素材を選ぶか、サンプルをお試しください</small>
-            </div>
+          <div class="preview-comparison" data-testid="preview-comparison">
+            <figure class="preview-card">
+              <figcaption><strong>通常の状態</strong><small>Xのタイムラインで見える想定</small></figcaption>
+              <div class="canvas-wrap backdrop-light" id="canvas-wrap" data-testid="canvas-wrap">
+                <canvas
+                  id="editor-canvas"
+                  data-testid="editor-canvas"
+                  width="1200"
+                  height="800"
+                  tabindex="0"
+                  aria-label="通常状態のプレビュー"
+                ></canvas>
+                <div class="empty-state" id="empty-state" aria-hidden="true">
+                  <span class="empty-state-art"><i></i><i></i></span>
+                  <strong>ここに画像が表示されます</strong>
+                  <small>左の素材を選ぶか、サンプルをお試しください</small>
+                </div>
+              </div>
+            </figure>
+            <figure class="preview-card">
+              <figcaption><strong>Xでタップした状態</strong><small>隠した部分まで見える想定</small></figcaption>
+              <div class="canvas-wrap backdrop-light" id="reveal-canvas-wrap" data-testid="reveal-canvas-wrap">
+                <canvas
+                  id="reveal-canvas"
+                  data-testid="reveal-canvas"
+                  width="1200"
+                  height="800"
+                  aria-label="Xでタップした状態のプレビュー"
+                ></canvas>
+              </div>
+            </figure>
           </div>
 
           <div class="preview-row">
             <div class="preview-actions">
-              <button
-                class="hold-button"
-                id="hold-preview-button"
-                data-testid="hold-preview-button"
-                type="button"
-                aria-describedby="hold-preview-help"
-              >
-                <span class="hold-ring" aria-hidden="true"><i></i></span>
-                <span><strong>押している間だけ全体表示</strong><small id="hold-preview-help">タップ後の元画像を確認</small></span>
-              </button>
               <button
                 class="save-button"
                 id="save-png-button"

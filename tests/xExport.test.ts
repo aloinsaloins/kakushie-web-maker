@@ -1,6 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 
-import { applyXTransparencyEffect, encodePng8 } from '../src/xExport'
+import {
+  applyXTransparencyEffect,
+  computeXExportDimensions,
+  encodePng8,
+} from '../src/xExport'
 
 class TestImageData {
   readonly colorSpace = 'srgb'
@@ -143,8 +147,17 @@ describe('X transparency effect', () => {
     )
   })
 
+  it('matches the reference 2432px long-edge export dimensions', () => {
+    expect(computeXExportDimensions(1254, 1254)).toEqual({ width: 2432, height: 2432 })
+    expect(computeXExportDimensions(1200, 800)).toEqual({ width: 2432, height: 1621 })
+    expect(computeXExportDimensions(800, 1200)).toEqual({ width: 1621, height: 2432 })
+    expect(() => computeXExportDimensions(0, 1200)).toThrow(
+      'Image dimensions must be positive finite numbers.',
+    )
+  })
+
   it('encodes an indexed PNG8 with palette transparency', async () => {
-    const source = imageData(2, 1, (x) => x === 0
+    const source = imageData(16, 16, (x, y) => (x + y) % 2 === 0
       ? [255, 0, 0, 0]
       : [20, 140, 240, 255])
 
@@ -152,16 +165,27 @@ describe('X transparency effect', () => {
     const bytes = new Uint8Array(await blob.arrayBuffer())
     const chunks = readChunks(bytes)
     const header = chunks.find(({ type }) => type === 'IHDR')
+    const srgb = chunks.find(({ type }) => type === 'sRGB')
     const palette = chunks.find(({ type }) => type === 'PLTE')
     const transparency = chunks.find(({ type }) => type === 'tRNS')
 
     expect(blob.type).toBe('image/png')
     expect(Array.from(bytes.slice(0, 8))).toEqual([137, 80, 78, 71, 13, 10, 26, 10])
-    expect(header?.data[8]).toBe(8)
+    expect([1, 2, 4, 8]).toContain(header?.data[8])
     expect(header?.data[9]).toBe(3)
-    expect(chunks.map(({ type }) => type)).toEqual(['IHDR', 'PLTE', 'tRNS', 'IDAT', 'IEND'])
-    expect(palette?.data).toHaveLength(225 * 3)
-    expect(transparency?.data).toHaveLength(225)
+    expect(chunks.map(({ type }) => type)).toEqual([
+      'IHDR',
+      'sRGB',
+      'PLTE',
+      'tRNS',
+      'IDAT',
+      'IEND',
+    ])
+    expect(Array.from(srgb?.data ?? [])).toEqual([1])
+    expect((palette?.data.length ?? 0) % 3).toBe(0)
+    expect(palette?.data.length).toBeGreaterThanOrEqual(2 * 3)
+    expect(palette?.data.length).toBeLessThanOrEqual(256 * 3)
+    expect(transparency?.data).toHaveLength((palette?.data.length ?? 0) / 3)
     expect(transparency?.data[0]).toBe(0)
     expect(Array.from(transparency?.data.slice(1) ?? [])).toSatisfy(
       (values: number[]) => values.every((value) => value === 255),

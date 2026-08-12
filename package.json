@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@imgly/background-removal": "1.7.0",
-    "onnxruntime-web": "1.21.0"
+    "onnxruntime-web": "1.21.0",
+    "upng-js": "^2.1.0"
   }
 }

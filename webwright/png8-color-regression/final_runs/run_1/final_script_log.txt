@@ -3,3 +3,13 @@ step 2 action: PNG構造 colorType=3, chunks=IHDR,PLTE,tRNS,IDAT,IEND, binaryTra
 step 3 action: 上部背景の有彩色不透明画素=450692
 step 4 action: 上部背景の不透明率=0.5000（期待値0.5000）
 FINAL_RESPONSE: 色保持PNG8=D:\git\kakushie-web-maker\webwright\png8-color-regression\final_runs\run_1\color-preserving-png8.png; 有彩色背景画素=450692; 不透明率=0.5000
+step 1 action: 狐とフクロウのサンプルを読み込み、ONNX切り抜き完了を確認
+step 2 action: PNG構造 colorType=3, chunks=IHDR,sRGB,PLTE,tRNS,IDAT,IEND, binaryTransparency=true
+step 3 action: 上部背景の有彩色不透明画素=450692
+step 4 action: 上部背景の不透明率=0.5000（期待値0.5000）
+FINAL_RESPONSE: 色保持PNG8=D:\git\kakushie-web-maker\webwright\png8-color-regression\final_runs\run_1\color-preserving-png8.png; 有彩色背景画素=450692; 不透明率=0.5000
+step 1 action: 狐とフクロウのサンプルを読み込み、ONNX切り抜き完了を確認
+step 2 action: PNG構造 colorType=3, chunks=IHDR,sRGB,PLTE,tRNS,IDAT,IEND, binaryTransparency=true
+step 3 action: 上部背景の有彩色不透明画素=1702455
+step 4 action: 上部背景の不透明率=0.5000（期待値0.5000）
+FINAL_RESPONSE: 色保持PNG8=D:\git\kakushie-web-maker\webwright\png8-color-regression\final_runs\run_1\color-preserving-png8.png; 有彩色背景画素=1702455; 不透明率=0.5000

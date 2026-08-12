@@ -1,6 +1,6 @@
 import { SAMPLE_ASSETS } from './sampleAssets'
 import { type Backdrop, type EditorSnapshot } from './types'
-import { applyXTransparencyEffect, encodePng8 } from './xExport'
+import { applyXTransparencyEffect, computeXExportDimensions, encodePng8 } from './xExport'
 
 export interface CanvasEditorOptions {
   onChange?: (snapshot: EditorSnapshot) => void
@@ -173,13 +173,12 @@ export class CanvasEditor {
     if (!this.baseImage) throw new Error('先に完成画像を読み込んでください。')
     if (!this.foregroundImage) throw new Error('先にAIで被写体を切り抜いてください。')
 
-    const composite = this.makeOffscreenCanvas()
+    const exportSize = computeXExportDimensions(this.baseImage.width, this.baseImage.height)
+    const composite = this.makeOffscreenCanvas(exportSize.width, exportSize.height)
     const compositeContext = composite.getContext('2d')
-    const backgroundMask = this.makeOffscreenCanvas()
+    const backgroundMask = this.makeOffscreenCanvas(exportSize.width, exportSize.height)
     const backgroundMaskContext = backgroundMask.getContext('2d')
-    const foregroundMask = this.makeOffscreenCanvas()
-    const foregroundContext = foregroundMask.getContext('2d')
-    if (!compositeContext || !backgroundMaskContext || !foregroundContext) {
+    if (!compositeContext || !backgroundMaskContext) {
       throw new Error('X向け画像を作成できませんでした。')
     }
 
@@ -189,28 +188,9 @@ export class CanvasEditor {
     backgroundMaskContext.fillStyle = '#ffffff'
     backgroundMaskContext.fillRect(0, 0, backgroundMask.width, backgroundMask.height)
     backgroundMaskContext.globalAlpha = 1
-    backgroundMaskContext.globalCompositeOperation = 'destination-out'
-    backgroundMaskContext.drawImage(
-      this.foregroundImage,
-      0,
-      0,
-      backgroundMask.width,
-      backgroundMask.height,
-    )
-    backgroundMaskContext.globalCompositeOperation = 'source-over'
-
-    foregroundContext.drawImage(
-      this.foregroundImage,
-      0,
-      0,
-      foregroundMask.width,
-      foregroundMask.height,
-    )
-
     return applyXTransparencyEffect(
       compositeContext.getImageData(0, 0, composite.width, composite.height),
       backgroundMaskContext.getImageData(0, 0, backgroundMask.width, backgroundMask.height),
-      foregroundContext.getImageData(0, 0, foregroundMask.width, foregroundMask.height),
     )
   }
 
@@ -244,10 +224,10 @@ export class CanvasEditor {
     ctx.fillRect(0, 0, width, height)
   }
 
-  private makeOffscreenCanvas(): HTMLCanvasElement {
+  private makeOffscreenCanvas(width = this.canvas.width, height = this.canvas.height): HTMLCanvasElement {
     const canvas = document.createElement('canvas')
-    canvas.width = this.canvas.width
-    canvas.height = this.canvas.height
+    canvas.width = width
+    canvas.height = height
     return canvas
   }
 

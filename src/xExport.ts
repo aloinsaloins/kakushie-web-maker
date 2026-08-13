@@ -76,6 +76,12 @@ export const applyXTransparencyEffect = (
 
 export const encodePng8 = async (image: ImageData): Promise<Blob> => {
   const rgba = new Uint8Array(image.data)
-  const png = UPNG.encode([rgba.buffer], image.width, image.height, 256)
+  const firstPass = UPNG.encode([rgba.buffer], image.width, image.height, 256)
+  // Match the public reference's canonical palette representation. A second pass
+  // only normalizes palette/index choices; it does not introduce another visible
+  // quantization step because the first pass has already reduced the image to PNG8.
+  const decoded = UPNG.decode(firstPass)
+  const normalizedRgba = UPNG.toRGBA8(decoded)[0]
+  const png = UPNG.encode([normalizedRgba], image.width, image.height, 256)
   return new Blob([png], { type: 'image/png' })
 }

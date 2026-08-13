@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import UPNG from 'upng-js'
 
 import {
   applyXTransparencyEffect,
@@ -190,5 +191,22 @@ describe('X transparency effect', () => {
     expect(Array.from(transparency?.data.slice(1) ?? [])).toSatisfy(
       (values: number[]) => values.every((value) => value === 255),
     )
+  })
+
+  it('emits a canonical PNG8 that is stable after a UPNG decode/encode round trip', async () => {
+    const source = imageData(32, 32, (x, y) => [
+      (x * 17 + y * 3) % 256,
+      (x * 5 + y * 19) % 256,
+      (x * 23 + y * 7) % 256,
+      (x + y) % 2 === 0 ? 255 : 0,
+    ])
+
+    const blob = await encodePng8(source)
+    const first = new Uint8Array(await blob.arrayBuffer())
+    const decoded = UPNG.decode(first.buffer)
+    const rgba = UPNG.toRGBA8(decoded)[0]
+    const second = new Uint8Array(UPNG.encode([rgba], decoded.width, decoded.height, 256))
+
+    expect(second).toEqual(first)
   })
 })
